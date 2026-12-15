@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workbooks made for one person — you</title>
+<meta name="description" content="Pick a workbook, answer a few short questions, and get a PDF workbook made around your goal, your days and your minutes. Pay once. No account, no subscription.">
+<style>
+  :root{
+    --paper:#faf6ef; --card:#fffdf8; --ink:#26221c; --muted:#6f675c;
+    --line:#e7ddcd; --accent:#b4532a; --accent-ink:#fff8f2; --soft:#f3ead9;
+    --good:#2e6b4f; --bad:#9c2b2b; --radius:18px;
+    --shadow:0 1px 2px rgba(38,34,28,.05),0 10px 30px rgba(38,34,28,.07);
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .wrap{max-width:880px;margin:0 auto;padding:28px 18px 72px}
+  header{padding:18px 0 8px}
+  .kicker{letter-spacing:.14em;text-transform:uppercase;font-size:.72rem;font-weight:700;color:var(--accent);margin:0 0 10px}
+  h1{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:500;
+     font-size:clamp(1.9rem,5.5vw,3rem);line-height:1.12;margin:0 0 12px;letter-spacing:-.01em}
+  h2{font-family:Georgia,"Iowan Old Style","Times New Roman",serif;font-weight:500;
+     font-size:clamp(1.35rem,4vw,1.8rem);line-height:1.2;margin:0 0 8px}
+  .lede{color:var(--muted);font-size:1.05rem;max-width:38em;margin:0 0 14px}
+  .facts{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 6px;padding:0;list-style:none}
+  .facts li{background:var(--soft);border:1px solid var(--line);border-radius:999px;
+            padding:5px 12px;font-size:.85rem;color:#4d463c}
+  .notice{border:1px solid var(--line);background:var(--card);border-radius:var(--radius);
+          padding:14px 16px;margin:18px 0 4px;box-shadow:var(--shadow)}
+  .notice p{margin:0 0 10px}
+  .notice p:last-child{margin-bottom:0}
+  .error{border-color:#e3b8b0;background:#fdf1ee;color:var(--bad)}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin:26px 0 8px}
+  .card{
+    text-align:left;width:100%;cursor:pointer;background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:var(--radius);padding:0;overflow:hidden;
+    box-shadow:var(--shadow);font:inherit;display:flex;flex-direction:column;
+    transition:transform .12s ease,border-color .12s ease;
+  }
+  .card:hover,.card:focus-visible{transform:translateY(-2px);border-color:var(--skin,var(--accent))}
+  .card .band{height:10px;background:var(--skin,var(--accent))}
+  .card .body{padding:18px 18px 16px;display:flex;flex-direction:column;gap:7px;flex:1}
+  .card h3{font-family:Georgia,"Iowan Old Style",serif;font-weight:500;font-size:1.22rem;line-height:1.25;margin:0}
+  .card .tagline{color:var(--muted);margin:0;font-size:.95rem}
+  .card .buyer{margin:auto 0 0;padding-top:10px;font-size:.85rem;color:#4d463c}
+  .card .buyer b{color:var(--skin,var(--accent));font-weight:700}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+         box-shadow:var(--shadow);padding:22px;margin:24px 0 8px}
+  @media (max-width:560px){.panel{padding:17px}}
+  .skinband{height:8px;border-radius:999px;background:var(--skin,var(--accent));margin-bottom:18px}
+  .muted{color:var(--muted)} .small{font-size:.88rem}
+  .progress{height:6px;background:var(--soft);border-radius:999px;overflow:hidden;margin:14px 0 20px}
+  .progress i{display:block;height:100%;background:var(--skin,var(--accent));border-radius:999px;transition:width .2s ease}
+  .chat{display:flex;flex-direction:column;gap:10px;margin:0 0 18px}
+  .bubble{max-width:86%;padding:10px 14px;border-radius:16px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .bubble.q{align-self:flex-start;background:var(--soft);border-bottom-left-radius:5px}
+  .bubble.a{align-self:flex-end;background:var(--skin,var(--accent));color:#fff;border-bottom-right-radius:5px}
+  .bubble.now{font-size:1.05rem}
+  .hint{color:var(--muted);font-size:.88rem;margin:0 0 10px}
+  label.field{display:block;font-weight:600;margin:0 0 6px}
+  input[type=text],input[type=date],textarea{
+    width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);
+    border-radius:12px;padding:12px 13px;outline:none;
+  }
+  input:focus,textarea:focus{border-color:var(--skin,var(--accent));box-shadow:0 0 0 3px rgba(180,83,42,.14)}
+  textarea{min-height:84px;resize:vertical}
+  .choices{display:flex;flex-wrap:wrap;gap:9px}
+  .choice{
+    font:inherit;cursor:pointer;background:#fff;color:var(--ink);border:1px solid var(--line);
+    border-radius:999px;padding:10px 18px;min-height:44px;
+  }
+  .choice:hover{border-color:var(--skin,var(--accent))}
+  .choice[aria-pressed=true]{background:var(--skin,var(--accent));border-color:var(--skin,var(--accent));color:#fff;font-weight:600}
+  .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:18px}
+  .row .spacer{flex:1}
+  button.primary,button.ghost{
+    font:inherit;font-weight:650;cursor:pointer;border-radius:999px;padding:12px 22px;min-height:48px;
+  }
+  button.primary{background:var(--skin,var(--accent));border:1px solid var(--skin,var(--accent));color:#fff}
+  button.primary:hover{filter:brightness(.94)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  button.ghost:hover{border-color:var(--muted)}
+  button[disabled]{opacity:.55;cursor:wait}
+  .linkish{background:none;border:0;padding:6px 2px;font:inherit;color:var(--muted);
+           text-decoration:underline;cursor:pointer}
+  dl.summary{margin:16px 0 4px;display:grid;grid-template-columns:minmax(110px,34%) 1fr;gap:8px 16px}
+  dl.summary dt{color:var(--muted);font-size:.9rem;padding-top:1px}
+  dl.summary dd{margin:0;overflow-wrap:anywhere}
+  .price{font-family:Georgia,serif;font-size:1.6rem;margin:18px 0 2px}
+  .fine{color:var(--muted);font-size:.86rem;max-width:42em}
+  .fine p{margin:0 0 8px}
+  footer{margin-top:44px;border-top:1px solid var(--line);padding-top:16px;color:var(--muted);font-size:.86rem}
+  .status{font-weight:650}
+  .status.good{color:var(--good)} .status.bad{color:var(--bad)}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <p class="kicker">Workbooks, made one at a time</p>
+    <h1>A book catered to one person. You.</h1>
+    <p class="lede">Pick a workbook, have a short chat back and forth, and the book is made:
+      a PDF you fill in, built around your goal, the days you actually have, and the minutes
+      you can honestly spare.</p>
+    <ul class="facts">
+      <li id="price-fact">US$9, paid once</li>
+      <li>No account</li>
+      <li>No subscription</li>
+      <li>Free preview first</li>
+      <li>Adults only</li>
+    </ul>
+  </header>
+
+  <main id="view" aria-live="polite"></main>
+
+  <footer>
+    <p>These are planning workbooks and journals, made from the answers you give. They are not
+      medical, financial, legal or professional advice, and they make no promises about results —
+      what they give you is a dated, fill-in structure that fits your week. Your answers are kept
+      on our server so your PDF can be made; the payment provider only ever sees an order number.</p>
+  </footer>
+</div>
+
+<script>
+'use strict';
+/* Shop front only. No workbook generation logic lives here: the preview and
+   the paid PDF are both made on the server. Every user or API string is put
+   on the page with textContent; this file uses no innerHTML at all. */
+
+const view = document.getElementById('view');
+const STORE_KEY = 'workbook-factory:order';
+const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+const DAY_NAMES = { Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday', Thu:'Thursday',
+                    Fri:'Friday', Sat:'Saturday', Sun:'Sunday' };
+
+let skins = [];
+let amountCents = 900;
+let skin = null;          // the chosen skin object from /api/skins
+let answers = {};         // interview answers, in the engine's shape
+let stepIndex = 0;
+let pollTimer = null;
+
+function el(tag, cls, text) {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (text != null) n.textContent = text;
+  return n;
+}
+function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
+function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
+function priceText() {
+  const d = amountCents / 100;
+  return 'US$' + (Number.isInteger(d) ? String(d) : d.toFixed(2));
+}
+function accentOf(s) {
+  // Skins carry accent as [r, g, b] in 0..1 (the PDF's colour space); a hex
+  // string is accepted too. Anything else is ignored, so an API string can
+  // never reach CSS unchecked.
+  const a = s && s.accent;
+  if (Array.isArray(a) && a.length === 3 && a.every((v) => Number.isFinite(v) && v >= 0 && v <= 1)) {
+    return 'rgb(' + a.map((v) => Math.round(v * 255)).join(', ') + ')';
+  }
+  return /^#[0-9a-fA-F]{3}([0-9a-fA-F]{3})?$/.test(String(a || '')) ? a : null;
+}
+function storedOrder() {
+  try { return JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); } catch { return null; }
+}
+function keepOrder(order) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(order)); } catch { /* private mode */ }
+}
+function notice(text, isError) {
+  const box = el('div', 'notice' + (isError ? ' error' : ''));
+  box.appendChild(el('p', null, text));
+  return box;
+}
+async function apiError(res, fallback) {
+  try {
+    const data = await res.json();
+    const bits = [data.message || fallback];
+    if (Array.isArray(data.errors)) {
+      for (const e of data.errors) bits.push(typeof e === 'string' ? e : (e.message || JSON.stringify(e)));
+    }
+    return bits.join(' ');
+  } catch { return fallback; }
+}
+function saveBlob(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}
+
+/* ---------- picking a workbook ---------- */
+
+function showHome(message, isError) {
+  stopPolling();
+  skin = null; answers = {}; stepIndex = 0;
+  clear(view);
+  if (message) view.appendChild(notice(message, isError));
+
+  const held = storedOrder();
+  if (held && held.orderId && held.accessToken) {
+    const box = el('div', 'notice');
+    box.appendChild(el('p', null,
+      'There is a workbook order saved in this browser. If you have already paid, your PDF is one tap away.'));
+    const btn = el('button', 'ghost', 'Check my workbook');
+    btn.type = 'button';
+    btn.addEventListener('click', () => showSuccess(held.orderId));
+    box.appendChild(btn);
+    view.appendChild(box);
+  }
+
+  if (!skins.length) {
+    view.appendChild(notice('The workbooks could not be loaded just now. Please refresh in a moment.', true));
+    return;
+  }
+  const grid = el('div', 'grid');
+  for (const s of skins) {
+    const card = el('button', 'card');
+    card.type = 'button';
+    const accent = accentOf(s);
+    if (accent) card.style.setProperty('--skin', accent);
+    card.appendChild(el('div', 'band'));
+    const body = el('div', 'body');
+    body.appendChild(el('h3', null, s.title || s.slug));
+    if (s.tagline) body.appendChild(el('p', 'tagline', s.tagline));
+    if (s.buyer) {
+      const p = el('p', 'buyer');
+      p.appendChild(el('b', null, 'For: '));
+      p.appendChild(document.createTextNode(s.buyer));
+      body.appendChild(p);
+    }
+    card.appendChild(body);
+    card.addEventListener('click', () => startInterview(s));
+    grid.appendChild(card);
+  }
+  view.appendChild(grid);
+  view.appendChild(el('p', 'fine',
+    'Every workbook is the same ' + priceText() + ' — a one-time test price while we set this up. ' +
+    'You can see a free preview PDF of your own book before paying anything.'));
+}
+
+/* ---------- the short chat ---------- */
+
+function steps() {
+  return [
+    { key: 'name', type: 'text', label: 'Name on the cover', max: 80,
+      q: 'First, what name should go on the cover?',
+      hint: 'Just how you would like the book to address you.' },
+    { key: 'goal', type: 'text', label: 'Goal', max: 200,
+      q: skin.goalLabel || 'What is the goal?',
+      hint: skin.goalExample ? 'For example: ' + skin.goalExample : 'In your own words, one line is plenty.' },
+    { key: 'why', type: 'long', label: 'Why it matters', max: 300,
+      q: 'And why does this one matter to you?',
+      hint: 'This goes in the book, for the days motivation is thin.' },
+    { key: 'startDate', type: 'date', label: 'Start date',
+      q: 'When do you want to start?',
+      hint: 'The pages are dated from this day.' },
+    { key: 'weeks', type: 'choice', label: 'Length', options: [4, 8, 12],
+      format: (v) => v + ' weeks',
+      q: 'How long should the book run?' },
+    { key: 'days', type: 'days', label: 'Your days',
+      q: 'Which days are honestly yours for this?',
+      hint: 'Fewer, real days beat seven hopeful ones. Tap all that fit.' },
+    { key: 'minutes', type: 'choice', label: 'Minutes a session', options: [15, 30, 45, 60],
+      format: (v) => v + ' minutes',
+      q: 'How many minutes a session, realistically?' },
+    { key: 'obstacle', type: 'text', label: 'Likely obstacle', max: 200,
+      q: 'What usually gets in the way?',
+      hint: 'Named in advance, it gets a page of its own instead of a surprise.' },
+    { key: 'adult', type: 'adult', label: 'Adult',
+      q: 'Last one. These workbooks are for adults — are you 18 or older?' },
+  ];
+}
+
+function displayValue(step, value) {
+  if (step.key === 'days') return value.map((d) => DAY_NAMES[d] || d).join(', ');
+  if (step.key === 'adult') return value ? 'Yes, I am 18 or older' : 'No';
+  if (step.format) return step.format(value);
+  return String(value);
+}
+
+function startInterview(chosen) {
+  skin = chosen;
+  answers = { skin: chosen.slug };
+  stepIndex = 0;
+  showStep();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function panel() {
+  clear(view);
+  const p = el('section', 'panel');
+  const accent = accentOf(skin);
+  if (accent) p.style.setProperty('--skin', accent);
+  p.appendChild(el('div', 'skinband'));
+  p.appendChild(el('h2', null, skin.title || skin.slug));
+  if (skin.tagline) p.appendChild(el('p', 'muted', skin.tagline));
+  view.appendChild(p);
+  return p;
+}
+
+function showStep(errorText) {
+  stopPolling();
+  const all = steps();
+  if (stepIndex >= all.length) return showSummary();
+  const step = all[stepIndex];
+  const p = panel();
+
+  const bar = el('div', 'progress');
+  const fill = el('i');
+  fill.style.width = Math.round((stepIndex / all.length) * 100) + '%';
+  bar.appendChild(fill);
+  p.appendChild(bar);
+  p.appendChild(el('p', 'hint', 'Question ' + (stepIndex + 1) + ' of ' + all.length));
+
+  const chat = el('div', 'chat');
+  for (let i = 0; i < stepIndex; i++) {
+    chat.appendChild(el('div', 'bubble q', all[i].q));
+    chat.appendChild(el('div', 'bubble a', displayValue(all[i], answers[all[i].key])));
+  }
+  chat.appendChild(el('div', 'bubble q now', step.q));
+  p.appendChild(chat);
+  if (step.hint) p.appendChild(el('p', 'hint', step.hint));
+  if (errorText) p.appendChild(notice(errorText, true));
+
+  const controls = el('div');
+  p.appendChild(controls);
+  let read = () => null; // returns the answer, or null after complaining
+
+  if (step.type === 'text' || step.type === 'long' || step.type === 'date') {
+    let input;
+    if (step.type === 'long') {
+      input = el('textarea');
+    } else {
+      input = el('input');
+      input.type = step.type === 'date' ? 'date' : 'text';
+    }
+    input.id = 'answer';
+    if (step.max) input.maxLength = step.max;
+    if (step.type === 'date' && !answers.startDate) {
+      const d = new Date(); d.setDate(d.getDate() + 1); // tomorrow, local
+      input.value = d.getFullYear() + '-' +
+        String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    } else if (answers[step.key] != null) {
+      input.value = answers[step.key];
+    }
+    const label = el('label', 'field', step.label);
+    label.htmlFor = 'answer';
+    controls.appendChild(label);
+    controls.appendChild(input);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && step.type !== 'long') { e.preventDefault(); advance(); }
+    });
+    setTimeout(() => input.focus(), 30);
+    read = () => {
+      const v = input.value.trim();
+      if (!v) { showStep('This one needs an answer before the book can be made.'); return null; }
+      if (step.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) {
+        showStep('Please pick a start date.'); return null;
+      }
+      return v;
+    };
+  } else if (step.type === 'choice') {
+    let picked = answers[step.key] ?? null;
+    const row = el('div', 'choices');
+    const buttons = [];
+    for (const option of step.options) {
+      const b = el('button', 'choice', step.format(option));
+      b.type = 'button';
+      b.setAttribute('aria-pressed', String(picked === option));
+      b.addEventListener('click', () => {
+        picked = option;
+        buttons.forEach((x, i) => x.setAttribute('aria-pressed', String(step.options[i] === option)));
+      });
+      buttons.push(b); row.appendChild(b);
+    }
+    controls.appendChild(row);
+    read = () => {
+      if (picked == null) { showStep('Tap one, whichever is truest.'); return null; }
+      return picked;
+    };
+  } else if (step.type === 'days') {
+    const picked = new Set(answers.days || []);
+    const row = el('div', 'choices');
+    for (const d of DAYS) {
+      const b = el('button', 'choice', d);
+      b.type = 'button';
+      b.title = DAY_NAMES[d];
+      b.setAttribute('aria-pressed', String(picked.has(d)));
+      b.addEventListener('click', () => {
+        if (picked.has(d)) picked.delete(d); else picked.add(d);
+        b.setAttribute('aria-pressed', String(picked.has(d)));
+      });
+      row.appendChild(b);
+    }
+    controls.appendChild(row);
+    read = () => {
+      const days = DAYS.filter((d) => picked.has(d));
+      if (!days.length) { showStep('Pick at least one day — one real day counts.'); return null; }
+      return days;
+    };
+  } else if (step.type === 'adult') {
+    let yes = answers.adult === true;
+    const row = el('div', 'choices');
+    const b = el('button', 'choice', 'Yes, I am 18 or older');
+    b.type = 'button';
+    b.setAttribute('aria-pressed', String(yes));
+    b.addEventListener('click', () => { yes = !yes; b.setAttribute('aria-pressed', String(yes)); });
+    row.appendChild(b);
+    controls.appendChild(row);
+    controls.appendChild(el('p', 'hint',
+      'If you are under 18, this shop is not for you yet, and no book will be made.'));
+    read = () => {
+      if (!yes) { showStep('These workbooks are for adults only, so we cannot go on without that.'); return null; }
+      return true;
+    };
+  }
+
+  function advance() {
+    const value = read();
+    if (value === null) return;
+    answers[step.key] = value;
+    stepIndex += 1;
+    showStep();
+  }
+
+  const row = el('div', 'row');
+  if (stepIndex > 0) {
+    const back = el('button', 'ghost', 'Back');
+    back.type = 'button';
+    back.addEventListener('click', () => { stepIndex -= 1; showStep(); });
+    row.appendChild(back);
+  }
+  const next = el('button', 'primary', stepIndex === all.length - 1 ? 'See my workbook' : 'Continue');
+  next.type = 'button';
+  next.addEventListener('click', advance);
+  row.appendChild(next);
+  row.appendChild(el('span', 'spacer'));
+  const over = el('button', 'linkish', 'Choose a different workbook');
+  over.type = 'button';
+  over.addEventListener('click', () => showHome());
+  row.appendChild(over);
+  p.appendChild(row);
+}
+
+/* ---------- summary, preview, pay once ---------- */
+
+function showSummary(errorText) {
+  stopPolling();
+  const p = panel();
+  p.appendChild(el('p', 'muted', 'Here is the book we will make. Check it reads like you.'));
+  if (errorText) p.appendChild(notice(errorText, true));
+
+  const dl = el('dl', 'summary');
+  for (const step of steps()) {
+    dl.appendChild(el('dt', null, step.label));
+    dl.appendChild(el('dd', null, displayValue(step, answers[step.key])));
+  }
+  p.appendChild(dl);
+
+  p.appendChild(el('p', 'price', priceText() + ', once'));
+  const fine = el('div', 'fine');
+  fine.appendChild(el('p', null,
+    'A one-time test price while we set this up. No account, no subscription, nothing renews. ' +
+    'The free preview is a real slice of your own book, so look at that first.'));
+  fine.appendChild(el('p', null,
+    'Because there are no accounts, your download key lives in this browser. ' +
+    'Download the PDF when you get back from paying, and keep the file somewhere safe.'));
+  if (skin.disclaimer) fine.appendChild(el('p', null, skin.disclaimer));
+  p.appendChild(fine);
+
+  const row = el('div', 'row');
+  const previewBtn = el('button', 'ghost', 'Free preview PDF');
+  previewBtn.type = 'button';
+  const payBtn = el('button', 'primary', 'Pay ' + priceText() + ' once');
+  payBtn.type = 'button';
+  const edit = el('button', 'linkish', 'Edit answers');
+  edit.type = 'button';
+  edit.addEventListener('click', () => { stepIndex = 0; showStep(); });
+
+  const busy = (on, label) => {
+    previewBtn.disabled = on; payBtn.disabled = on;
+    if (label) (on === 'preview' ? previewBtn : payBtn).textContent = label;
+  };
+
+  previewBtn.addEventListener('click', async () => {
+    busy('preview', 'Making your preview…');
+    try {
+      const res = await fetch('/api/preview', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      });
+      if (!res.ok) return showSummary(await apiError(res, 'The preview could not be made.'));
+      saveBlob(await res.blob(), (skin.slug || 'workbook') + '-preview.pdf');
+      showSummary();
+    } catch {
+      showSummary('The preview could not be reached. Please try again.');
+    }
+  });
+
+  payBtn.addEventListener('click', async () => {
+    busy('pay', 'Opening checkout…');
+    try {
+      const res = await fetch('/api/checkout', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ answers }),
+      });
+      if (!res.ok) {
+        return showSummary(res.status === 503
+          ? 'Payments are not switched on yet, so nothing was charged. The free preview still works — please come back soon.'
+          : await apiError(res, 'Checkout could not be started. Nothing was charged.'));
+      }
+      const data = await res.json();
+      if (!/^https:\/\//.test(String(data.checkoutUrl || ''))) {
+        return showSummary('Checkout returned something unexpected, so we stopped. Nothing was charged.');
+      }
+      // The key is returned once and is deliberately not in the return URL,
+      // so it must be kept here before leaving for the payment page.
+      keepOrder({ orderId: data.orderId, accessToken: data.accessToken, skin: skin.slug });
+      window.location.assign(data.checkoutUrl);
+    } catch {
+      showSummary('Checkout could not be reached. Nothing was charged.');
+    }
+  });
+
+  row.appendChild(previewBtn);
+  row.appendChild(payBtn);
+  row.appendChild(el('span', 'spacer'));
+  row.appendChild(edit);
+  p.appendChild(row);
+}
+
+/* ---------- after paying ---------- */
+
+function showSuccess(orderId) {
+  stopPolling();
+  clear(view);
+  const held = storedOrder();
+  const p = el('section', 'panel');
+  view.appendChild(p);
+  p.appendChild(el('h2', null, 'Your workbook'));
+
+  if (!held || !held.accessToken || (orderId && held.orderId !== orderId)) {
+    p.appendChild(notice(
+      'This browser does not hold the download key for that order. There are no accounts, so the key ' +
+      'only ever lived in the browser you paid from — please open this page there. If that browser has ' +
+      'been cleared, contact us with your payment receipt and we will sort it out by hand.', true));
+    const home = el('button', 'ghost', 'Back to the workbooks');
+    home.type = 'button';
+    home.addEventListener('click', () => showHome());
+    p.appendChild(home);
+    return;
+  }
+
+  const status = el('p', 'status', 'Checking with the payment provider…');
+  const detail = el('p', 'muted',
+    'Confirmation usually takes a few seconds. This page checks by itself; you do not need to refresh.');
+  const row = el('div', 'row');
+  const download = el('button', 'primary', 'Download my workbook PDF');
+  download.type = 'button';
+  download.disabled = true;
+  const home = el('button', 'linkish', 'Back to the workbooks');
+  home.type = 'button';
+  home.addEventListener('click', () => showHome());
+  row.appendChild(download); row.appendChild(el('span', 'spacer')); row.appendChild(home);
+  p.appendChild(status); p.appendChild(detail); p.appendChild(row);
+
+  download.addEventListener('click', async () => {
+    download.disabled = true;
+    download.textContent = 'Making your PDF…';
+    try {
+      const res = await fetch('/api/workbook.pdf', {
+        headers: { Authorization: 'Bearer ' + held.accessToken },
+      });
+      if (!res.ok) {
+        status.className = 'status bad';
+        status.textContent = await apiError(res, 'The PDF could not be downloaded just now.');
+        return;
+      }
+      saveBlob(await res.blob(), (held.skin || 'workbook') + '.pdf');
+      status.className = 'status good';
+      status.textContent = 'Downloaded. Keep the file somewhere safe — that is your copy.';
+      detail.textContent = 'You can download it again from this browser while the key is still here.';
+    } catch {
+      status.className = 'status bad';
+      status.textContent = 'The PDF could not be reached. Please try again.';
+    } finally {
+      download.disabled = false;
+      download.textContent = 'Download my workbook PDF';
+    }
+  });
+
+  let tries = 0;
+  async function poll() {
+    tries += 1;
+    try {
+      const res = await fetch('/api/order-status?orderId=' + encodeURIComponent(held.orderId), {
+        headers: { Authorization: 'Bearer ' + held.accessToken },
+      });
+      if (!res.ok) throw new Error('status');
+      const data = await res.json();
+      if (data.status === 'paid') {
+        stopPolling();
+        status.className = 'status good';
+        status.textContent = 'Paid, thank you. Your workbook is ready.';
+        detail.textContent = 'It is made fresh from your answers each time you download it from this browser.';
+        download.disabled = false;
+        return;
+      }
+      if (data.status === 'refunded') {
+        stopPolling();
+        status.className = 'status bad';
+        status.textContent = 'This order was refunded, so the workbook is no longer available.';
+        detail.textContent = '';
+        return;
+      }
+      if (data.status === 'expired' || data.status === 'checkout_failed') {
+        stopPolling();
+        status.className = 'status bad';
+        status.textContent = 'That checkout did not complete, and nothing was charged for it.';
+        detail.textContent = 'Head back and start again whenever you like; the chat takes a minute.';
+        return;
+      }
+    } catch { /* keep polling through a blip */ }
+    if (tries >= 60) { // about two minutes
+      stopPolling();
+      status.textContent = 'Still no confirmation.';
+      detail.textContent =
+        'If you did pay, give it a little longer and open this page again in the same browser — ' +
+        'your key is saved here. If you did not finish paying, nothing was charged.';
+    }
+  }
+  poll();
+  pollTimer = setInterval(poll, 2000);
+}
+
+/* ---------- boot ---------- */
+
+(async function boot() {
+  const params = new URLSearchParams(window.location.search);
+  try {
+    const res = await fetch('/api/skins');
+    if (res.ok) {
+      const data = await res.json();
+      skins = Array.isArray(data.skins) ? data.skins : [];
+      if (Number.isInteger(data.amountCents) && data.amountCents > 0) amountCents = data.amountCents;
+      document.getElementById('price-fact').textContent = priceText() + ', paid once';
+    }
+  } catch { /* showHome explains */ }
+
+  if (window.location.pathname === '/success.html' || params.get('orderId')) {
+    return showSuccess(params.get('orderId'));
+  }
+  if (params.get('checkout') === 'cancelled') {
+    return showHome('Checkout was cancelled and nothing was charged. Your preview is still free whenever you want it.');
+  }
+  showHome();
+})();
+</script>
+</body>
+</html>
