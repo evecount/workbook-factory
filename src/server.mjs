@@ -36,6 +36,8 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMemoryStore } from './store.mjs';
 import { createStripeClient, verifyWebhookSignature } from './stripe.mjs';
+import { downloadUrl, sendDownloadEmail, verifyDownloadToken } from './email.mjs';
+import { isGuideAnswers } from './guide.mjs';
 
 const DEFAULT_PUBLIC_DIR = resolve(fileURLToPath(new URL('../public', import.meta.url)));
 
@@ -73,6 +75,11 @@ export function configFromEnv(env = process.env) {
     port: Number(env.PORT || 3000),
     dataFile: env.DATA_FILE || '',
     trustProxy: env.TRUST_PROXY === '1',
+    tursoDatabaseUrl: env.TURSO_DATABASE_URL || '',
+    tursoAuthToken: env.TURSO_AUTH_TOKEN || '',
+    resendApiKey: env.RESEND_API_KEY || '',
+    emailFrom: env.EMAIL_FROM || '',
+    downloadLinkSecret: env.DOWNLOAD_LINK_SECRET || '',
   };
 }
 
@@ -165,13 +172,16 @@ function sendPdf(res, pdf, filename) {
 }
 
 export function createApp({
-  store = createMemoryStore(), stripe, fetchImpl, workbook, skins, config = {}, now = () => Date.now(),
+  store = createMemoryStore(), stripe, fetchImpl, workbook, skins, guides, config = {}, now = () => Date.now(),
+  log = console,
 } = {}) {
   if (!workbook?.validateAnswers || !workbook?.generateWorkbookPdf) {
     throw new Error('createApp requires an injected workbook engine (src/workbook.mjs)');
   }
   const listSkins = typeof skins === 'function' ? skins : skins?.listSkins;
   if (!listSkins) throw new Error('createApp requires injected skins (src/skins.mjs)');
+  const listGuides = typeof guides === 'function' ? guides : guides?.listGuides;
+  const guideEngine = guides && typeof guides === 'object' ? guides : null;
   const cfg = { ...DEFAULTS, ...config, rateLimits: { ...DEFAULTS.rateLimits, ...(config.rateLimits ?? {}) } };
   const publicDir = cfg.publicDir ? resolve(cfg.publicDir) : DEFAULT_PUBLIC_DIR;
   let stripeClient = stripe ?? null;
@@ -227,13 +237,22 @@ export function createApp({
     }
   }
 
+  function rawAnswers(input) {
+    return input?.answers ?? input;
+  }
+
+  function wantsGuide(input) {
+    return Boolean(guideEngine?.validateGuideAnswers && isGuideAnswers(rawAnswers(input)));
+  }
+
   // The engine owns validation: validateAnswers(input) returns normalised
   // answers or throws an error with .status = 422 (and optionally .errors).
   // Accepts { answers: {...} } or the answers object itself.
   // Returns normalised answers, or null after replying.
   function validate(res, input) {
     try {
-      return workbook.validateAnswers(input?.answers ?? input);
+      if (wantsGuide(input)) return guideEngine.validateGuideAnswers(rawAnswers(input));
+      return workbook.validateAnswers(rawAnswers(input));
     } catch (e) {
       if (e?.status === 422) {
         fail(res, 422, 'invalid_answers', e.message || 'Some answers are missing or invalid.',
@@ -244,10 +263,22 @@ export function createApp({
     }
   }
 
-  function orderFromToken(req) {
+  async function makePdf(answers, { preview }) {
+    if (answers?.product === 'lazy-guide' || answers?.guide) {
+      if (!guideEngine?.generateGuidePdf) throw new Error('guide engine missing');
+      return guideEngine.generateGuidePdf(answers, { preview });
+    }
+    return workbook.generateWorkbookPdf(answers, { preview });
+  }
+
+  function pdfSlug(answers) {
+    return safeSlug(answers?.guide || answers?.skin);
+  }
+
+  async function orderFromToken(req) {
     const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
     if (!m) return { error: [401, 'missing_token', 'An access token is required.'] };
-    const order = store.getOrderByTokenHash(sha256Hex(m[1].trim()));
+    const order = await store.getOrderByTokenHash(sha256Hex(m[1].trim()));
     if (!order) return { error: [401, 'invalid_token', 'That access token is not recognised.'] };
     return { order };
   }
@@ -258,8 +289,8 @@ export function createApp({
     if (!input) return;
     const answers = validate(res, input);
     if (!answers) return;
-    const pdf = await workbook.generateWorkbookPdf(answers, { preview: true });
-    return sendPdf(res, pdf, `${safeSlug(answers.skin)}-preview.pdf`);
+    const pdf = await makePdf(answers, { preview: true });
+    return sendPdf(res, pdf, `${pdfSlug(answers)}-preview.pdf`);
   }
 
   async function handleCheckout(req, res) {
@@ -274,7 +305,7 @@ export function createApp({
     }
 
     const accessToken = randomBytes(32).toString('base64url');
-    const order = store.createOrder({
+    const order = await store.createOrder({
       id: `ord_${randomUUID()}`,
       answers, // stored here, server-side; Stripe never sees them
       amountCents: cfg.amountCents,
@@ -296,10 +327,10 @@ export function createApp({
         cancel_url: `${cfg.publicBaseUrl}${cfg.cancelPath}`,
       }, { idempotencyKey: `workbook-checkout-${order.id}` });
     } catch {
-      store.updateOrder(order.id, { status: 'checkout_failed' });
+      await store.updateOrder(order.id, { status: 'checkout_failed' });
       return fail(res, 502, 'stripe_error', 'Could not start checkout. Please try again.');
     }
-    store.updateOrder(order.id, { checkoutSessionId: session.id });
+    await store.updateOrder(order.id, { checkoutSessionId: session.id });
 
     // The token is returned once, here. It is inactive until the webhook
     // confirms payment, and only its hash is stored. The browser must keep
@@ -315,9 +346,30 @@ export function createApp({
     });
   }
 
-  function markPaidFromSession(session) {
+  async function emailPaidOrder(order) {
+    const to = order?.email || order?.answers?.email;
+    if (!to || order.emailSentAt) return;
+    if (!cfg.downloadLinkSecret || !cfg.publicBaseUrl) {
+      log.warn?.('Download email skipped (DOWNLOAD_LINK_SECRET or PUBLIC_BASE_URL unset).');
+      return;
+    }
+    const title = order.answers?.guide || order.answers?.skin || 'your PDF';
+    const url = downloadUrl(cfg.publicBaseUrl, order.id, cfg.downloadLinkSecret);
+    const result = await sendDownloadEmail({
+      config: cfg,
+      fetchImpl: fetchImpl ?? globalThis.fetch,
+      to,
+      name: order.answers?.name,
+      title,
+      url,
+      log,
+    });
+    if (result.sent) await store.updateOrder(order.id, { emailSentAt: now() });
+  }
+
+  async function markPaidFromSession(session) {
     const orderId = session.client_reference_id || session.metadata?.orderId;
-    const order = orderId ? store.getOrder(orderId) : null;
+    const order = orderId ? await store.getOrder(orderId) : null;
     if (!order || order.status === 'paid' || order.status === 'refunded') return;
     if (session.payment_status !== 'paid') return;
     if (order.checkoutSessionId && session.id && order.checkoutSessionId !== session.id) return;
@@ -327,45 +379,46 @@ export function createApp({
     // nothing, which is why promo codes must stay off.
     if (session.amount_total != null && session.amount_total !== order.amountCents) return;
     if (session.currency && String(session.currency).toLowerCase() !== order.currency) return;
-    store.updateOrder(order.id, {
+    const paid = await store.updateOrder(order.id, {
       status: 'paid',
       paidAt: now(),
       paymentIntentId: typeof session.payment_intent === 'string'
         ? session.payment_intent : session.payment_intent?.id ?? order.paymentIntentId,
       checkoutSessionId: session.id ?? order.checkoutSessionId,
     });
+    await emailPaidOrder(paid ?? { ...order, status: 'paid' });
   }
 
-  function applyWebhookEvent(event) {
+  async function applyWebhookEvent(event) {
     const obj = event.data?.object ?? {};
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
-        markPaidFromSession(obj);
+        await markPaidFromSession(obj);
         break;
       case 'checkout.session.expired': {
         const orderId = obj.client_reference_id || obj.metadata?.orderId;
-        const order = orderId ? store.getOrder(orderId) : null;
-        if (order?.status === 'pending') store.updateOrder(order.id, { status: 'expired' });
+        const order = orderId ? await store.getOrder(orderId) : null;
+        if (order?.status === 'pending') await store.updateOrder(order.id, { status: 'expired' });
         break;
       }
       case 'charge.refunded': {
-        const order = store.getOrderByPaymentIntent(
+        const order = await store.getOrderByPaymentIntent(
           typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id);
         if (!order) break;
         const fullyRefunded = obj.refunded === true
           || (obj.amount != null && obj.amount_refunded >= obj.amount);
         if (fullyRefunded && order.status === 'paid') {
-          store.updateOrder(order.id, { status: 'refunded', refundedAt: now() });
+          await store.updateOrder(order.id, { status: 'refunded', refundedAt: now() });
         }
         break;
       }
       case 'payment_intent.payment_failed': {
-        const order = (obj.metadata?.orderId && store.getOrder(obj.metadata.orderId))
-          || store.getOrderByPaymentIntent(obj.id);
+        const order = (obj.metadata?.orderId && await store.getOrder(obj.metadata.orderId))
+          || await store.getOrderByPaymentIntent(obj.id);
         if (order && order.status === 'pending') {
           // Record only: the buyer may still retry inside the same session.
-          store.updateOrder(order.id, {
+          await store.updateOrder(order.id, {
             lastPaymentFailure: {
               at: now(),
               code: obj.last_payment_error?.code ?? null,
@@ -399,16 +452,16 @@ export function createApp({
     if (!event?.id || !event?.type) return fail(res, 400, 'invalid_event', 'Webhook event has no id/type.');
     // Idempotent by event id. Synchronous check -> apply -> record, so a
     // duplicate delivery in this process cannot double-apply.
-    if (!store.hasProcessedEvent(event.id)) {
-      applyWebhookEvent(event);
-      store.recordProcessedEvent(event.id);
+    if (!(await store.hasProcessedEvent(event.id))) {
+      await applyWebhookEvent(event);
+      await store.recordProcessedEvent(event.id);
     }
     return sendJson(res, 200, { received: true });
   }
 
   async function handleWorkbookPdf(req, res) {
     if (rateLimited('download', clientIp(req))) return fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
-    const { order, error } = orderFromToken(req);
+    const { order, error } = await orderFromToken(req);
     if (error) return fail(res, ...error);
     if (order.status === 'refunded') {
       return fail(res, 403, 'entitlement_revoked', 'This order was refunded, so the workbook is no longer available.');
@@ -418,8 +471,30 @@ export function createApp({
     }
     // Full PDF, generated here from the stored answers on each authorised
     // request. The browser holds no generation logic at all.
-    const pdf = await workbook.generateWorkbookPdf(order.answers, { preview: false });
-    return sendPdf(res, pdf, `${safeSlug(order.answers?.skin)}.pdf`);
+    const pdf = await makePdf(order.answers, { preview: false });
+    return sendPdf(res, pdf, `${pdfSlug(order.answers)}.pdf`);
+  }
+
+  async function handleSignedDownload(req, res, url) {
+    if (rateLimited('download', clientIp(req))) return fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
+    if (!cfg.downloadLinkSecret) {
+      return fail(res, 503, 'download_not_configured', 'Download links are not configured yet.');
+    }
+    const orderId = url.searchParams.get('orderId') || '';
+    const sig = url.searchParams.get('sig') || '';
+    if (!orderId || !verifyDownloadToken(orderId, sig, cfg.downloadLinkSecret)) {
+      return fail(res, 403, 'invalid_download_link', 'That download link is not valid.');
+    }
+    const order = await store.getOrder(orderId);
+    if (!order) return fail(res, 404, 'not_found', 'Not found.');
+    if (order.status === 'refunded') {
+      return fail(res, 403, 'entitlement_revoked', 'This order was refunded, so the PDF is no longer available.');
+    }
+    if (order.status !== 'paid') {
+      return fail(res, 402, 'payment_required', 'Payment has not been confirmed for this order yet.');
+    }
+    const pdf = await makePdf(order.answers, { preview: false });
+    return sendPdf(res, pdf, `${pdfSlug(order.answers)}.pdf`);
   }
 
   async function serveStatic(req, res, pathname) {
@@ -471,19 +546,29 @@ export function createApp({
           currency: cfg.currency,
         });
       }
+      if (route === 'GET /api/guides') {
+        return sendJson(res, 200, {
+          guides: listGuides ? listGuides() : [],
+          amountCents: cfg.amountCents,
+          currency: cfg.currency,
+        });
+      }
       if (route === 'POST /api/preview') return await handlePreview(req, res);
       if (route === 'POST /api/checkout') return await handleCheckout(req, res);
       if (route === 'POST /api/stripe/webhook') return await handleWebhook(req, res);
       if (route === 'GET /api/order-status') {
-        const { order, error } = orderFromToken(req);
+        const { order, error } = await orderFromToken(req);
         // A token that does not match the asked-about order learns nothing
         // about whether that order exists. With no orderId asked, the token
         // alone identifies its own order.
         const asked = url.searchParams.get('orderId');
         if (error || (asked && order.id !== asked)) return fail(res, 404, 'not_found', 'Not found.');
-        return sendJson(res, 200, { orderId: order.id, status: order.status, skin: order.answers?.skin ?? null });
+        const status = { orderId: order.id, status: order.status, skin: order.answers?.skin ?? null };
+        if (order.answers?.guide) status.guide = order.answers.guide;
+        return sendJson(res, 200, status);
       }
       if (route === 'GET /api/workbook.pdf') return await handleWorkbookPdf(req, res);
+      if (req.method === 'GET' && pathname === '/api/download') return await handleSignedDownload(req, res, url);
       if (pathname.startsWith('/api/')) return fail(res, 404, 'not_found', 'Not found.');
       if (req.method === 'GET' || req.method === 'HEAD') return await serveStatic(req, res, pathname);
       return fail(res, 405, 'method_not_allowed', 'Method not allowed.');

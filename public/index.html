@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Workbooks made for one person — you</title>
-<meta name="description" content="Pick a workbook, answer a few short questions, and get a PDF workbook made around your goal, your days and your minutes. Pay once. No account, no subscription.">
+<title>Workbooks and Lazy Girl Job guides, made for you</title>
+<meta name="description" content="Pick a workbook or a 100-task Lazy Girl Job guide, answer a few short questions, and get a PDF made around your answers. Pay once. No account, no subscription.">
 <style>
   :root{
     --paper:#faf6ef; --card:#fffdf8; --ink:#26221c; --muted:#6f675c;
@@ -62,7 +62,7 @@
   .bubble.now{font-size:1.05rem}
   .hint{color:var(--muted);font-size:.88rem;margin:0 0 10px}
   label.field{display:block;font-weight:600;margin:0 0 6px}
-  input[type=text],input[type=date],textarea{
+  input[type=text],input[type=email],input[type=date],textarea{
     width:100%;font:inherit;color:var(--ink);background:#fff;border:1px solid var(--line);
     border-radius:12px;padding:12px 13px;outline:none;
   }
@@ -102,11 +102,11 @@
 <body>
 <div class="wrap">
   <header>
-    <p class="kicker">Workbooks, made one at a time</p>
+    <p class="kicker">Workbooks and Lazy Girl Jobs, made one at a time</p>
     <h1>A book catered to one person. You.</h1>
-    <p class="lede">Pick a workbook, have a short chat back and forth, and the book is made:
-      a PDF you fill in, built around your goal, the days you actually have, and the minutes
-      you can honestly spare.</p>
+    <p class="lede">Pick a weekly workbook or a 100-task Lazy Girl Job guide, have a short chat,
+      and the PDF is made around your answers. Pay once. The download link is also emailed
+      when you buy a guide.</p>
     <ul class="facts">
       <li id="price-fact">US$9, paid once</li>
       <li>No account</li>
@@ -119,10 +119,11 @@
   <main id="view" aria-live="polite"></main>
 
   <footer>
-    <p>These are planning workbooks and journals, made from the answers you give. They are not
-      medical, financial, legal or professional advice, and they make no promises about results —
-      what they give you is a dated, fill-in structure that fits your week. Your answers are kept
-      on our server so your PDF can be made; the payment provider only ever sees an order number.</p>
+    <p>These are planning workbooks, journals and Lazy Girl Job guides, made from the answers you give.
+      They are not medical, financial, legal or professional advice, and they make no promises about
+      results, clients or income — what they give you is a dated structure for your own work. Your
+      answers and email are kept on our server so your PDF can be made and the download link emailed;
+      the payment provider only ever sees an order number.</p>
   </footer>
 </div>
 
@@ -139,8 +140,10 @@ const DAY_NAMES = { Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday', Thu:'Thursday'
                     Fri:'Friday', Sat:'Saturday', Sun:'Sunday' };
 
 let skins = [];
+let guides = [];
 let amountCents = 900;
-let skin = null;          // the chosen skin object from /api/skins
+let skin = null;          // the chosen skin or guide object
+let product = 'workbook'; // 'workbook' | 'guide'
 let answers = {};         // interview answers, in the engine's shape
 let stepIndex = 0;
 let pollTimer = null;
@@ -200,7 +203,7 @@ function saveBlob(blob, filename) {
 
 function showHome(message, isError) {
   stopPolling();
-  skin = null; answers = {}; stepIndex = 0;
+  skin = null; product = 'workbook'; answers = {}; stepIndex = 0;
   clear(view);
   if (message) view.appendChild(notice(message, isError));
 
@@ -216,39 +219,84 @@ function showHome(message, isError) {
     view.appendChild(box);
   }
 
-  if (!skins.length) {
-    view.appendChild(notice('The workbooks could not be loaded just now. Please refresh in a moment.', true));
+  if (!skins.length && !guides.length) {
+    view.appendChild(notice('The catalog could not be loaded just now. Please refresh in a moment.', true));
     return;
   }
-  const grid = el('div', 'grid');
-  for (const s of skins) {
-    const card = el('button', 'card');
-    card.type = 'button';
-    const accent = accentOf(s);
-    if (accent) card.style.setProperty('--skin', accent);
-    card.appendChild(el('div', 'band'));
-    const body = el('div', 'body');
-    body.appendChild(el('h3', null, s.title || s.slug));
-    if (s.tagline) body.appendChild(el('p', 'tagline', s.tagline));
-    if (s.buyer) {
-      const p = el('p', 'buyer');
-      p.appendChild(el('b', null, 'For: '));
-      p.appendChild(document.createTextNode(s.buyer));
-      body.appendChild(p);
+
+  function addCards(items, kind) {
+    const grid = el('div', 'grid');
+    for (const s of items) {
+      const card = el('button', 'card');
+      card.type = 'button';
+      const accent = accentOf(s);
+      if (accent) card.style.setProperty('--skin', accent);
+      card.appendChild(el('div', 'band'));
+      const body = el('div', 'body');
+      body.appendChild(el('h3', null, s.title || s.slug));
+      if (s.tagline) body.appendChild(el('p', 'tagline', s.tagline));
+      if (s.effort) body.appendChild(el('p', 'tagline', s.effort));
+      if (s.buyer) {
+        const p = el('p', 'buyer');
+        p.appendChild(el('b', null, 'For: '));
+        p.appendChild(document.createTextNode(s.buyer));
+        body.appendChild(p);
+      }
+      card.appendChild(body);
+      card.addEventListener('click', () => startInterview(s, kind));
+      grid.appendChild(card);
     }
-    card.appendChild(body);
-    card.addEventListener('click', () => startInterview(s));
-    grid.appendChild(card);
+    view.appendChild(grid);
   }
-  view.appendChild(grid);
+
+  if (guides.length) {
+    view.appendChild(el('h2', null, 'Lazy Girl Jobs'));
+    view.appendChild(el('p', 'muted',
+      '100-task PDF guides. The free preview shows the cover and Setup. After you pay, the download link is also emailed to you.'));
+    addCards(guides, 'guide');
+  }
+  if (skins.length) {
+    view.appendChild(el('h2', null, 'Weekly workbooks'));
+    view.appendChild(el('p', 'muted', 'Fill-in workbooks with dated weeks, built around the days and minutes you actually have.'));
+    addCards(skins, 'workbook');
+  }
   view.appendChild(el('p', 'fine',
-    'Every workbook is the same ' + priceText() + ' — a one-time test price while we set this up. ' +
+    'Every workbook and guide is the same ' + priceText() + ' — a one-time test price while we set this up. ' +
     'You can see a free preview PDF of your own book before paying anything.'));
 }
 
 /* ---------- the short chat ---------- */
 
 function steps() {
+  if (product === 'guide') {
+    const channelOptions = (skin.channels || []).map((c) => c.id);
+    const channelLabels = Object.fromEntries((skin.channels || []).map((c) => [c.id, c.label]));
+    return [
+      { key: 'name', type: 'text', label: 'Name on the cover', max: 50,
+        q: 'First, what name should go on the cover?',
+        hint: 'Just how you would like the guide to address you.' },
+      { key: 'email', type: 'email', label: 'Email', max: 254,
+        q: 'Where should we email the download link?',
+        hint: 'After payment we email a signed download link to this address. The payment provider never sees it.' },
+      { key: 'niche', type: 'text', label: 'Niche', max: 80,
+        q: 'Which niche will this agency serve?',
+        hint: 'For example: independent bakeries, or wedding photographers.' },
+      { key: 'market', type: 'text', label: 'Market', max: 80,
+        q: 'Which market or city are you selling into?',
+        hint: 'A city, a region, or a clearly named online market.' },
+      { key: 'channel', type: 'choice', label: 'Channel', options: channelOptions,
+        format: (v) => channelLabels[v] || v,
+        q: 'Which channel will you lead with?' },
+      { key: 'hours', type: 'choice', label: 'Hours a week', options: skin.hoursOptions || [5, 10, 15, 20],
+        format: (v) => v + ' hours a week',
+        q: 'How many hours a week can you honestly give this?' },
+      { key: 'startDate', type: 'date', label: 'Start date',
+        q: 'When do you want to start?',
+        hint: 'The cover is dated from this day.' },
+      { key: 'adult', type: 'adult', label: 'Adult',
+        q: 'Last one. These guides are for adults — are you 18 or older?' },
+    ];
+  }
   return [
     { key: 'name', type: 'text', label: 'Name on the cover', max: 80,
       q: 'First, what name should go on the cover?',
@@ -286,9 +334,10 @@ function displayValue(step, value) {
   return String(value);
 }
 
-function startInterview(chosen) {
+function startInterview(chosen, kind) {
   skin = chosen;
-  answers = { skin: chosen.slug };
+  product = kind === 'guide' ? 'guide' : 'workbook';
+  answers = product === 'guide' ? { guide: chosen.slug } : { skin: chosen.slug };
   stepIndex = 0;
   showStep();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -334,13 +383,13 @@ function showStep(errorText) {
   p.appendChild(controls);
   let read = () => null; // returns the answer, or null after complaining
 
-  if (step.type === 'text' || step.type === 'long' || step.type === 'date') {
+  if (step.type === 'text' || step.type === 'long' || step.type === 'date' || step.type === 'email') {
     let input;
     if (step.type === 'long') {
       input = el('textarea');
     } else {
       input = el('input');
-      input.type = step.type === 'date' ? 'date' : 'text';
+      input.type = step.type === 'date' ? 'date' : (step.type === 'email' ? 'email' : 'text');
     }
     input.id = 'answer';
     if (step.max) input.maxLength = step.max;
@@ -364,6 +413,9 @@ function showStep(errorText) {
       if (!v) { showStep('This one needs an answer before the book can be made.'); return null; }
       if (step.type === 'date' && !/^\d{4}-\d{2}-\d{2}$/.test(v)) {
         showStep('Please pick a start date.'); return null;
+      }
+      if (step.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+        showStep('Please enter a real email address.'); return null;
       }
       return v;
     };
@@ -418,7 +470,7 @@ function showStep(errorText) {
     controls.appendChild(el('p', 'hint',
       'If you are under 18, this shop is not for you yet, and no book will be made.'));
     read = () => {
-      if (!yes) { showStep('These workbooks are for adults only, so we cannot go on without that.'); return null; }
+      if (!yes) { showStep('These PDFs are for adults only, so we cannot go on without that.'); return null; }
       return true;
     };
   }
@@ -438,12 +490,12 @@ function showStep(errorText) {
     back.addEventListener('click', () => { stepIndex -= 1; showStep(); });
     row.appendChild(back);
   }
-  const next = el('button', 'primary', stepIndex === all.length - 1 ? 'See my workbook' : 'Continue');
+  const next = el('button', 'primary', stepIndex === all.length - 1 ? 'See my PDF' : 'Continue');
   next.type = 'button';
   next.addEventListener('click', advance);
   row.appendChild(next);
   row.appendChild(el('span', 'spacer'));
-  const over = el('button', 'linkish', 'Choose a different workbook');
+  const over = el('button', 'linkish', 'Choose something else');
   over.type = 'button';
   over.addEventListener('click', () => showHome());
   row.appendChild(over);
@@ -473,6 +525,11 @@ function showSummary(errorText) {
   fine.appendChild(el('p', null,
     'Because there are no accounts, your download key lives in this browser. ' +
     'Download the PDF when you get back from paying, and keep the file somewhere safe.'));
+  if (product === 'guide') {
+    fine.appendChild(el('p', null,
+      'The download link is also emailed to ' + (answers.email || 'the address you gave') +
+      ' after payment. A full refund turns that link off.'));
+  }
   if (skin.disclaimer) fine.appendChild(el('p', null, skin.disclaimer));
   p.appendChild(fine);
 
@@ -523,7 +580,11 @@ function showSummary(errorText) {
       }
       // The key is returned once and is deliberately not in the return URL,
       // so it must be kept here before leaving for the payment page.
-      keepOrder({ orderId: data.orderId, accessToken: data.accessToken, skin: skin.slug });
+      keepOrder({
+        orderId: data.orderId, accessToken: data.accessToken,
+        skin: product === 'guide' ? null : skin.slug,
+        guide: product === 'guide' ? skin.slug : null,
+      });
       window.location.assign(data.checkoutUrl);
     } catch {
       showSummary('Checkout could not be reached. Nothing was charged.');
@@ -552,7 +613,7 @@ function showSuccess(orderId) {
       'This browser does not hold the download key for that order. There are no accounts, so the key ' +
       'only ever lived in the browser you paid from — please open this page there. If that browser has ' +
       'been cleared, contact us with your payment receipt and we will sort it out by hand.', true));
-    const home = el('button', 'ghost', 'Back to the workbooks');
+    const home = el('button', 'ghost', 'Back to the catalog');
     home.type = 'button';
     home.addEventListener('click', () => showHome());
     p.appendChild(home);
@@ -563,10 +624,10 @@ function showSuccess(orderId) {
   const detail = el('p', 'muted',
     'Confirmation usually takes a few seconds. This page checks by itself; you do not need to refresh.');
   const row = el('div', 'row');
-  const download = el('button', 'primary', 'Download my workbook PDF');
+  const download = el('button', 'primary', 'Download my PDF');
   download.type = 'button';
   download.disabled = true;
-  const home = el('button', 'linkish', 'Back to the workbooks');
+  const home = el('button', 'linkish', 'Back to the catalog');
   home.type = 'button';
   home.addEventListener('click', () => showHome());
   row.appendChild(download); row.appendChild(el('span', 'spacer')); row.appendChild(home);
@@ -584,7 +645,7 @@ function showSuccess(orderId) {
         status.textContent = await apiError(res, 'The PDF could not be downloaded just now.');
         return;
       }
-      saveBlob(await res.blob(), (held.skin || 'workbook') + '.pdf');
+      saveBlob(await res.blob(), (held.guide || held.skin || 'workbook') + '.pdf');
       status.className = 'status good';
       status.textContent = 'Downloaded. Keep the file somewhere safe — that is your copy.';
       detail.textContent = 'You can download it again from this browser while the key is still here.';
@@ -593,7 +654,7 @@ function showSuccess(orderId) {
       status.textContent = 'The PDF could not be reached. Please try again.';
     } finally {
       download.disabled = false;
-      download.textContent = 'Download my workbook PDF';
+      download.textContent = 'Download my PDF';
     }
   });
 
@@ -609,8 +670,10 @@ function showSuccess(orderId) {
       if (data.status === 'paid') {
         stopPolling();
         status.className = 'status good';
-        status.textContent = 'Paid, thank you. Your workbook is ready.';
-        detail.textContent = 'It is made fresh from your answers each time you download it from this browser.';
+        status.textContent = 'Paid, thank you. Your PDF is ready.';
+        detail.textContent = held.guide
+          ? 'It is made fresh from your answers each time you download it. The download link is also emailed to you.'
+          : 'It is made fresh from your answers each time you download it from this browser.';
         download.disabled = false;
         return;
       }
@@ -653,6 +716,13 @@ function showSuccess(orderId) {
       if (Number.isInteger(data.amountCents) && data.amountCents > 0) amountCents = data.amountCents;
       document.getElementById('price-fact').textContent = priceText() + ', paid once';
     }
+    try {
+      const g = await fetch('/api/guides');
+      if (g.ok) {
+        const data = await g.json();
+        guides = Array.isArray(data.guides) ? data.guides : [];
+      }
+    } catch { /* catalog still shows workbooks */ }
   } catch { /* showHome explains */ }
 
   if (window.location.pathname === '/success.html' || params.get('orderId')) {

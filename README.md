@@ -1,4 +1,8 @@
-# Workbook Factory v1 (13 Dec 2026)
+# Workbook Factory
+
+Weekly fill-in workbooks, plus a Lazy Girl Jobs catalog of 100-task PDF guides.
+Guide #1 is **Start Your Own Marketing Agency** (`marketing-agency`). Further
+guides are plain data files under `src/guides/`.
 
 Gwen's shape: books catered to different people, workbooks people fill in,
 journals with a short chat back and forth, then the book is made. Sell PDFs.
@@ -33,7 +37,7 @@ to week 1 checkboxes. 13-17s: tracker grid, "US$9, yours, no subscription."
 ## Run / test
 
     node src/main.mjs          # PORT env, default in code; preview works unconfigured
-    npm test                   # 30/30 (engine 19, server 11)
+    npm test                   # engine, server, guides, store and email
     node scripts/samples.mjs   # regenerate samples/
 
 Samples in `samples/`: Study Sprint 20pp, Calculus for ML 28pp, Photo Walks
@@ -55,6 +59,8 @@ Env names in `.env.example`. Single instance only.
   key, only if buyers prove it matters.
 - Real Stripe unproven (fake Stripe + locally signed webhooks in tests).
   Same blockers as FitYear: correct Stripe account/test mode, hosting.
-- No email delivery or lost-token recovery; token lives in the browser.
+- Guide download links can be emailed after payment when Resend is configured.
+  Workbook recovery is still the browser token unless a signed link is issued.
+- Turso HTTP persistence is used when `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` are set.
 - Latin-1 text only in PDFs (no CJK names yet).
 - No demand evidence. The demo and the till are the test.
