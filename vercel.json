@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "rewrites": [
+    { "source": "/success", "destination": "/index.html" },
+    { "source": "/success.html", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/**/*.mjs": {
+      "includeFiles": "{src/**,public/**,migrations/**}"
+    }
+  }
+}

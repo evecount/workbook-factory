@@ -36,21 +36,27 @@ import { extname, join, normalize, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createMemoryStore } from './store.mjs';
 import { createStripeClient, verifyWebhookSignature } from './stripe.mjs';
+import { downloadUrl, sendDownloadEmail, verifyDownloadToken } from './email.mjs';
+import { isGuideAnswers } from './guide.mjs';
+import { retrieveCheckoutSession } from './stripeSession.mjs';
 
 const DEFAULT_PUBLIC_DIR = resolve(fileURLToPath(new URL('../public', import.meta.url)));
 
+export const DEFAULT_PRICE_DIGITAL = 'price_1UrhfyJX7P4FcFtYlDo0UkgD';
+export const DEFAULT_PRICE_PRINT = 'price_1UrhfzJX7P4FcFtYVBhIPWDi';
+
 export const DEFAULTS = Object.freeze({
-  // US$9 test price, one price for every workbook. This must match the
-  // amount of the Stripe price in STRIPE_PRICE_WORKBOOK, or the webhook
+  // US$9 digital / US$29 print. These must match the Stripe prices, or the
   // amount check will (correctly) refuse to grant.
   amountCents: 900,
+  printAmountCents: 2900,
   currency: 'usd',
   checkoutSessionTtlMs: 31 * 60 * 1000, // Stripe requires >= 30 minutes
   webhookToleranceSec: 300,
   maxBodyBytes: 32 * 1024,
   maxWebhookBodyBytes: 512 * 1024,
   trustProxy: false,
-  successPath: '/success.html',
+  successPath: '/success',
   cancelPath: '/?checkout=cancelled',
   rateLimits: Object.freeze({
     preview: Object.freeze({ limit: 20, windowMs: 10 * 60 * 1000 }),
@@ -65,25 +71,49 @@ export function configFromEnv(env = process.env) {
     ...DEFAULTS,
     stripeSecretKey: env.STRIPE_SECRET_KEY || '',
     stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET || '',
-    priceWorkbook: env.STRIPE_PRICE_WORKBOOK || '',
+    priceWorkbook: env.STRIPE_PRICE_WORKBOOK || DEFAULT_PRICE_DIGITAL,
+    pricePrint: env.STRIPE_PRICE_PRINT || DEFAULT_PRICE_PRINT,
     // Unset or nonsense falls back to the US$9 default rather than disabling
     // the webhook amount check.
     amountCents: Number.isInteger(amount) && amount > 0 ? amount : DEFAULTS.amountCents,
-    publicBaseUrl: (env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
+    printAmountCents: DEFAULTS.printAmountCents,
+    publicBaseUrl: (env.APP_BASE_URL || env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
+    appBaseUrl: (env.APP_BASE_URL || env.PUBLIC_BASE_URL || '').replace(/\/+$/, ''),
     port: Number(env.PORT || 3000),
     dataFile: env.DATA_FILE || '',
     trustProxy: env.TRUST_PROXY === '1',
+    tursoDatabaseUrl: env.TURSO_DATABASE_URL || '',
+    tursoAuthToken: env.TURSO_AUTH_TOKEN || '',
+    resendApiKey: env.RESEND_API_KEY || '',
+    emailFrom: env.EMAIL_FROM || '',
+    downloadLinkSecret: env.DOWNLOAD_TOKEN_SECRET || env.DOWNLOAD_LINK_SECRET || '',
   };
 }
 
 // Names (never values) of the env vars checkout needs but does not have.
+// Price IDs and the public base URL have defaults, so only the secret key
+// is required to start Checkout. Webhook and Resend stay optional.
 export function missingStripeEnv(config) {
   const missing = [];
   if (!config.stripeSecretKey) missing.push('STRIPE_SECRET_KEY');
-  if (!config.stripeWebhookSecret) missing.push('STRIPE_WEBHOOK_SECRET');
-  if (!config.priceWorkbook) missing.push('STRIPE_PRICE_WORKBOOK');
-  if (!config.publicBaseUrl) missing.push('PUBLIC_BASE_URL');
   return missing;
+}
+
+export function requestBaseUrl(req, config = {}) {
+  const configured = (config.appBaseUrl || config.publicBaseUrl || '').replace(/\/+$/, '');
+  if (configured) return configured;
+  const forwardedHost = typeof req?.headers?.['x-forwarded-host'] === 'string'
+    ? req.headers['x-forwarded-host'].split(',')[0].trim() : '';
+  const host = forwardedHost || req?.headers?.host || '';
+  if (!host || /[\s/]/.test(host)) return '';
+  const forwardedProto = typeof req?.headers?.['x-forwarded-proto'] === 'string'
+    ? req.headers['x-forwarded-proto'].split(',')[0].trim() : '';
+  const proto = forwardedProto || 'http';
+  return `${proto}://${host}`.replace(/\/+$/, '');
+}
+
+function cleanTier(value) {
+  return value === 'print' ? 'print' : 'digital';
 }
 
 const MIME = {
@@ -165,13 +195,16 @@ function sendPdf(res, pdf, filename) {
 }
 
 export function createApp({
-  store = createMemoryStore(), stripe, fetchImpl, workbook, skins, config = {}, now = () => Date.now(),
+  store = createMemoryStore(), stripe, fetchImpl, workbook, skins, guides, config = {}, now = () => Date.now(),
+  log = console,
 } = {}) {
   if (!workbook?.validateAnswers || !workbook?.generateWorkbookPdf) {
     throw new Error('createApp requires an injected workbook engine (src/workbook.mjs)');
   }
   const listSkins = typeof skins === 'function' ? skins : skins?.listSkins;
   if (!listSkins) throw new Error('createApp requires injected skins (src/skins.mjs)');
+  const listGuides = typeof guides === 'function' ? guides : guides?.listGuides;
+  const guideEngine = guides && typeof guides === 'object' ? guides : null;
   const cfg = { ...DEFAULTS, ...config, rateLimits: { ...DEFAULTS.rateLimits, ...(config.rateLimits ?? {}) } };
   const publicDir = cfg.publicDir ? resolve(cfg.publicDir) : DEFAULT_PUBLIC_DIR;
   let stripeClient = stripe ?? null;
@@ -227,13 +260,22 @@ export function createApp({
     }
   }
 
+  function rawAnswers(input) {
+    return input?.answers ?? input;
+  }
+
+  function wantsGuide(input) {
+    return Boolean(guideEngine?.validateGuideAnswers && isGuideAnswers(rawAnswers(input)));
+  }
+
   // The engine owns validation: validateAnswers(input) returns normalised
   // answers or throws an error with .status = 422 (and optionally .errors).
   // Accepts { answers: {...} } or the answers object itself.
   // Returns normalised answers, or null after replying.
   function validate(res, input) {
     try {
-      return workbook.validateAnswers(input?.answers ?? input);
+      if (wantsGuide(input)) return guideEngine.validateGuideAnswers(rawAnswers(input));
+      return workbook.validateAnswers(rawAnswers(input));
     } catch (e) {
       if (e?.status === 422) {
         fail(res, 422, 'invalid_answers', e.message || 'Some answers are missing or invalid.',
@@ -244,10 +286,22 @@ export function createApp({
     }
   }
 
-  function orderFromToken(req) {
+  async function makePdf(answers, { preview }) {
+    if (answers?.product === 'lazy-guide' || answers?.guide) {
+      if (!guideEngine?.generateGuidePdf) throw new Error('guide engine missing');
+      return guideEngine.generateGuidePdf(answers, { preview });
+    }
+    return workbook.generateWorkbookPdf(answers, { preview });
+  }
+
+  function pdfSlug(answers) {
+    return safeSlug(answers?.guide || answers?.skin);
+  }
+
+  async function orderFromToken(req) {
     const m = /^Bearer\s+(.+)$/i.exec(req.headers.authorization ?? '');
     if (!m) return { error: [401, 'missing_token', 'An access token is required.'] };
-    const order = store.getOrderByTokenHash(sha256Hex(m[1].trim()));
+    const order = await store.getOrderByTokenHash(sha256Hex(m[1].trim()));
     if (!order) return { error: [401, 'invalid_token', 'That access token is not recognised.'] };
     return { order };
   }
@@ -258,8 +312,8 @@ export function createApp({
     if (!input) return;
     const answers = validate(res, input);
     if (!answers) return;
-    const pdf = await workbook.generateWorkbookPdf(answers, { preview: true });
-    return sendPdf(res, pdf, `${safeSlug(answers.skin)}-preview.pdf`);
+    const pdf = await makePdf(answers, { preview: true });
+    return sendPdf(res, pdf, `${pdfSlug(answers)}-preview.pdf`);
   }
 
   async function handleCheckout(req, res) {
@@ -272,34 +326,44 @@ export function createApp({
     if (missing.length) {
       return fail(res, 503, 'stripe_not_configured', 'Payments are not configured yet.', { missing });
     }
+    const baseUrl = requestBaseUrl(req, cfg);
+    if (!baseUrl) {
+      return fail(res, 503, 'stripe_not_configured', 'Payments are not configured yet.', { missing: ['APP_BASE_URL'] });
+    }
 
+    const tier = cleanTier(input?.tier ?? answers.tier);
+    const amountCents = tier === 'print' ? cfg.printAmountCents : cfg.amountCents;
+    const priceId = tier === 'print'
+      ? (cfg.pricePrint || DEFAULT_PRICE_PRINT)
+      : (cfg.priceWorkbook || DEFAULT_PRICE_DIGITAL);
     const accessToken = randomBytes(32).toString('base64url');
-    const order = store.createOrder({
+    const order = await store.createOrder({
       id: `ord_${randomUUID()}`,
       answers, // stored here, server-side; Stripe never sees them
-      amountCents: cfg.amountCents,
+      amountCents,
       currency: cfg.currency,
       accessTokenHash: sha256Hex(accessToken),
       nowMs: now(),
+      tier,
     });
 
     let session;
     try {
       session = await getStripe().createCheckoutSession({
         mode: 'payment', // one-time only, never a subscription
-        line_items: [{ price: cfg.priceWorkbook, quantity: 1 }], // one price, chosen by the server
+        line_items: [{ price: priceId, quantity: 1 }], // price chosen by the server
         client_reference_id: order.id,
         metadata: { orderId: order.id }, // orderId ONLY: answers stay on this server
         payment_intent_data: { metadata: { orderId: order.id } },
         expires_at: Math.floor((now() + cfg.checkoutSessionTtlMs) / 1000),
-        success_url: `${cfg.publicBaseUrl}${cfg.successPath}?orderId=${encodeURIComponent(order.id)}`,
-        cancel_url: `${cfg.publicBaseUrl}${cfg.cancelPath}`,
+        success_url: `${baseUrl}${cfg.successPath}?session_id={CHECKOUT_SESSION_ID}`,
+        cancel_url: `${baseUrl}${cfg.cancelPath}`,
       }, { idempotencyKey: `workbook-checkout-${order.id}` });
     } catch {
-      store.updateOrder(order.id, { status: 'checkout_failed' });
+      await store.updateOrder(order.id, { status: 'checkout_failed' });
       return fail(res, 502, 'stripe_error', 'Could not start checkout. Please try again.');
     }
-    store.updateOrder(order.id, { checkoutSessionId: session.id });
+    await store.updateOrder(order.id, { checkoutSessionId: session.id });
 
     // The token is returned once, here. It is inactive until the webhook
     // confirms payment, and only its hash is stored. The browser must keep
@@ -315,9 +379,31 @@ export function createApp({
     });
   }
 
-  function markPaidFromSession(session) {
+  async function emailPaidOrder(order) {
+    const to = order?.email || order?.answers?.email;
+    if (!to || order.emailSentAt) return;
+    const baseUrl = cfg.appBaseUrl || cfg.publicBaseUrl;
+    if (!cfg.downloadLinkSecret || !baseUrl) {
+      log.warn?.('Download email skipped (DOWNLOAD_TOKEN_SECRET or APP_BASE_URL unset).');
+      return;
+    }
+    const title = order.answers?.guide || order.answers?.skin || 'your PDF';
+    const url = downloadUrl(baseUrl, order.id, cfg.downloadLinkSecret);
+    const result = await sendDownloadEmail({
+      config: cfg,
+      fetchImpl: fetchImpl ?? globalThis.fetch,
+      to,
+      name: order.answers?.name,
+      title,
+      url,
+      log,
+    });
+    if (result.sent) await store.updateOrder(order.id, { emailSentAt: now() });
+  }
+
+  async function markPaidFromSession(session) {
     const orderId = session.client_reference_id || session.metadata?.orderId;
-    const order = orderId ? store.getOrder(orderId) : null;
+    const order = orderId ? await store.getOrder(orderId) : null;
     if (!order || order.status === 'paid' || order.status === 'refunded') return;
     if (session.payment_status !== 'paid') return;
     if (order.checkoutSessionId && session.id && order.checkoutSessionId !== session.id) return;
@@ -327,45 +413,46 @@ export function createApp({
     // nothing, which is why promo codes must stay off.
     if (session.amount_total != null && session.amount_total !== order.amountCents) return;
     if (session.currency && String(session.currency).toLowerCase() !== order.currency) return;
-    store.updateOrder(order.id, {
+    const paid = await store.updateOrder(order.id, {
       status: 'paid',
       paidAt: now(),
       paymentIntentId: typeof session.payment_intent === 'string'
         ? session.payment_intent : session.payment_intent?.id ?? order.paymentIntentId,
       checkoutSessionId: session.id ?? order.checkoutSessionId,
     });
+    await emailPaidOrder(paid ?? { ...order, status: 'paid' });
   }
 
-  function applyWebhookEvent(event) {
+  async function applyWebhookEvent(event) {
     const obj = event.data?.object ?? {};
     switch (event.type) {
       case 'checkout.session.completed':
       case 'checkout.session.async_payment_succeeded':
-        markPaidFromSession(obj);
+        await markPaidFromSession(obj);
         break;
       case 'checkout.session.expired': {
         const orderId = obj.client_reference_id || obj.metadata?.orderId;
-        const order = orderId ? store.getOrder(orderId) : null;
-        if (order?.status === 'pending') store.updateOrder(order.id, { status: 'expired' });
+        const order = orderId ? await store.getOrder(orderId) : null;
+        if (order?.status === 'pending') await store.updateOrder(order.id, { status: 'expired' });
         break;
       }
       case 'charge.refunded': {
-        const order = store.getOrderByPaymentIntent(
+        const order = await store.getOrderByPaymentIntent(
           typeof obj.payment_intent === 'string' ? obj.payment_intent : obj.payment_intent?.id);
         if (!order) break;
         const fullyRefunded = obj.refunded === true
           || (obj.amount != null && obj.amount_refunded >= obj.amount);
         if (fullyRefunded && order.status === 'paid') {
-          store.updateOrder(order.id, { status: 'refunded', refundedAt: now() });
+          await store.updateOrder(order.id, { status: 'refunded', refundedAt: now() });
         }
         break;
       }
       case 'payment_intent.payment_failed': {
-        const order = (obj.metadata?.orderId && store.getOrder(obj.metadata.orderId))
-          || store.getOrderByPaymentIntent(obj.id);
+        const order = (obj.metadata?.orderId && await store.getOrder(obj.metadata.orderId))
+          || await store.getOrderByPaymentIntent(obj.id);
         if (order && order.status === 'pending') {
           // Record only: the buyer may still retry inside the same session.
-          store.updateOrder(order.id, {
+          await store.updateOrder(order.id, {
             lastPaymentFailure: {
               at: now(),
               code: obj.last_payment_error?.code ?? null,
@@ -399,16 +486,16 @@ export function createApp({
     if (!event?.id || !event?.type) return fail(res, 400, 'invalid_event', 'Webhook event has no id/type.');
     // Idempotent by event id. Synchronous check -> apply -> record, so a
     // duplicate delivery in this process cannot double-apply.
-    if (!store.hasProcessedEvent(event.id)) {
-      applyWebhookEvent(event);
-      store.recordProcessedEvent(event.id);
+    if (!(await store.hasProcessedEvent(event.id))) {
+      await applyWebhookEvent(event);
+      await store.recordProcessedEvent(event.id);
     }
     return sendJson(res, 200, { received: true });
   }
 
   async function handleWorkbookPdf(req, res) {
     if (rateLimited('download', clientIp(req))) return fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
-    const { order, error } = orderFromToken(req);
+    const { order, error } = await orderFromToken(req);
     if (error) return fail(res, ...error);
     if (order.status === 'refunded') {
       return fail(res, 403, 'entitlement_revoked', 'This order was refunded, so the workbook is no longer available.');
@@ -418,8 +505,144 @@ export function createApp({
     }
     // Full PDF, generated here from the stored answers on each authorised
     // request. The browser holds no generation logic at all.
-    const pdf = await workbook.generateWorkbookPdf(order.answers, { preview: false });
-    return sendPdf(res, pdf, `${safeSlug(order.answers?.skin)}.pdf`);
+    const pdf = await makePdf(order.answers, { preview: false });
+    return sendPdf(res, pdf, `${pdfSlug(order.answers)}.pdf`);
+  }
+
+  async function fulfillCheckoutSession(sessionId) {
+    const retrieve = stripe?.retrieveCheckoutSession
+      ?? ((id) => retrieveCheckoutSession(id, {
+        secretKey: cfg.stripeSecretKey,
+        fetchImpl: fetchImpl ?? globalThis.fetch,
+      }));
+    const session = await retrieve(sessionId);
+    const orderId = session.client_reference_id || session.metadata?.orderId;
+    let order = orderId ? await store.getOrder(orderId) : null;
+    if (!order && session.id && store.getOrderByCheckoutSession) {
+      order = await store.getOrderByCheckoutSession(session.id);
+    }
+    if (!order) {
+      const err = new Error('No order matches that Checkout Session.');
+      err.status = 404;
+      err.code = 'not_found';
+      throw err;
+    }
+    if (order.status === 'refunded') {
+      const err = new Error('This order was refunded, so the PDF is no longer available.');
+      err.status = 403;
+      err.code = 'entitlement_revoked';
+      throw err;
+    }
+    if (session.payment_status !== 'paid') {
+      const err = new Error('Payment has not been confirmed for this order yet.');
+      err.status = 402;
+      err.code = 'payment_required';
+      throw err;
+    }
+    if (session.amount_total != null && session.amount_total !== order.amountCents) {
+      const err = new Error('That payment does not match this order.');
+      err.status = 402;
+      err.code = 'payment_required';
+      throw err;
+    }
+    if (session.currency && String(session.currency).toLowerCase() !== order.currency) {
+      const err = new Error('That payment does not match this order.');
+      err.status = 402;
+      err.code = 'payment_required';
+      throw err;
+    }
+    if (order.checkoutSessionId && session.id && order.checkoutSessionId !== session.id) {
+      const err = new Error('That Checkout Session does not match this order.');
+      err.status = 403;
+      err.code = 'invalid_session';
+      throw err;
+    }
+    if (order.status !== 'paid') {
+      order = await store.updateOrder(order.id, {
+        status: 'paid',
+        paidAt: now(),
+        paymentIntentId: typeof session.payment_intent === 'string'
+          ? session.payment_intent : session.payment_intent?.id ?? order.paymentIntentId,
+        checkoutSessionId: session.id ?? order.checkoutSessionId,
+      });
+      await emailPaidOrder(order);
+    }
+    return order;
+  }
+
+  async function orderForFulfill(req, sessionId) {
+    const { order, error } = await orderFromToken(req);
+    if (error) {
+      const err = new Error(error[2]);
+      err.status = error[0];
+      err.code = error[1];
+      throw err;
+    }
+    if (order.checkoutSessionId && sessionId && order.checkoutSessionId !== sessionId) {
+      const err = new Error('That Checkout Session does not match this order.');
+      err.status = 403;
+      err.code = 'invalid_session';
+      throw err;
+    }
+    return fulfillCheckoutSession(sessionId);
+  }
+
+  async function handleFulfill(req, res, url) {
+    if (rateLimited('download', clientIp(req))) return fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
+    if (!cfg.stripeSecretKey && !stripe?.retrieveCheckoutSession) {
+      return fail(res, 503, 'stripe_not_configured', 'Payments are not configured yet.', { missing: ['STRIPE_SECRET_KEY'] });
+    }
+    const sessionId = url.searchParams.get('session_id') || '';
+    try {
+      const order = await orderForFulfill(req, sessionId);
+      return sendJson(res, 200, {
+        orderId: order.id,
+        status: order.status,
+        skin: order.answers?.skin ?? null,
+        guide: order.answers?.guide ?? null,
+        tier: order.tier ?? 'digital',
+        filename: `${pdfSlug(order.answers)}.pdf`,
+      });
+    } catch (e) {
+      return fail(res, e.status || 502, e.code || 'stripe_error', e.message || 'Could not verify that payment.');
+    }
+  }
+
+  async function handleFulfillPdf(req, res, url) {
+    if (rateLimited('download', clientIp(req))) return fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
+    if (!cfg.stripeSecretKey && !stripe?.retrieveCheckoutSession) {
+      return fail(res, 503, 'stripe_not_configured', 'Payments are not configured yet.', { missing: ['STRIPE_SECRET_KEY'] });
+    }
+    const sessionId = url.searchParams.get('session_id') || '';
+    try {
+      const order = await orderForFulfill(req, sessionId);
+      const pdf = await makePdf(order.answers, { preview: false });
+      return sendPdf(res, pdf, `${pdfSlug(order.answers)}.pdf`);
+    } catch (e) {
+      return fail(res, e.status || 502, e.code || 'stripe_error', e.message || 'Could not verify that payment.');
+    }
+  }
+
+  async function handleSignedDownload(req, res, url) {
+    if (rateLimited('download', clientIp(req))) return fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
+    if (!cfg.downloadLinkSecret) {
+      return fail(res, 503, 'download_not_configured', 'Download links are not configured yet.');
+    }
+    const orderId = url.searchParams.get('orderId') || '';
+    const sig = url.searchParams.get('sig') || '';
+    if (!orderId || !verifyDownloadToken(orderId, sig, cfg.downloadLinkSecret)) {
+      return fail(res, 403, 'invalid_download_link', 'That download link is not valid.');
+    }
+    const order = await store.getOrder(orderId);
+    if (!order) return fail(res, 404, 'not_found', 'Not found.');
+    if (order.status === 'refunded') {
+      return fail(res, 403, 'entitlement_revoked', 'This order was refunded, so the PDF is no longer available.');
+    }
+    if (order.status !== 'paid') {
+      return fail(res, 402, 'payment_required', 'Payment has not been confirmed for this order yet.');
+    }
+    const pdf = await makePdf(order.answers, { preview: false });
+    return sendPdf(res, pdf, `${pdfSlug(order.answers)}.pdf`);
   }
 
   async function serveStatic(req, res, pathname) {
@@ -438,7 +661,7 @@ export function createApp({
       info = await stat(filePath);
     } catch {
       // The single-page frontend handles the Stripe return itself.
-      if (rel !== '/success.html') return fail(res, 404, 'not_found', 'Not found.');
+      if (rel !== '/success.html' && rel !== '/success') return fail(res, 404, 'not_found', 'Not found.');
       filePath = join(publicDir, 'index.html');
       try { info = await stat(filePath); } catch { return fail(res, 404, 'not_found', 'Not found.'); }
     }
@@ -468,6 +691,15 @@ export function createApp({
         return sendJson(res, 200, {
           skins: listSkins(),
           amountCents: cfg.amountCents,
+          printAmountCents: cfg.printAmountCents,
+          currency: cfg.currency,
+        });
+      }
+      if (route === 'GET /api/guides') {
+        return sendJson(res, 200, {
+          guides: listGuides ? listGuides() : [],
+          amountCents: cfg.amountCents,
+          printAmountCents: cfg.printAmountCents,
           currency: cfg.currency,
         });
       }
@@ -475,15 +707,20 @@ export function createApp({
       if (route === 'POST /api/checkout') return await handleCheckout(req, res);
       if (route === 'POST /api/stripe/webhook') return await handleWebhook(req, res);
       if (route === 'GET /api/order-status') {
-        const { order, error } = orderFromToken(req);
+        const { order, error } = await orderFromToken(req);
         // A token that does not match the asked-about order learns nothing
         // about whether that order exists. With no orderId asked, the token
         // alone identifies its own order.
         const asked = url.searchParams.get('orderId');
         if (error || (asked && order.id !== asked)) return fail(res, 404, 'not_found', 'Not found.');
-        return sendJson(res, 200, { orderId: order.id, status: order.status, skin: order.answers?.skin ?? null });
+        const status = { orderId: order.id, status: order.status, skin: order.answers?.skin ?? null };
+        if (order.answers?.guide) status.guide = order.answers.guide;
+        return sendJson(res, 200, status);
       }
       if (route === 'GET /api/workbook.pdf') return await handleWorkbookPdf(req, res);
+      if (req.method === 'GET' && pathname === '/api/download') return await handleSignedDownload(req, res, url);
+      if (req.method === 'GET' && pathname === '/api/fulfill') return await handleFulfill(req, res, url);
+      if (req.method === 'GET' && pathname === '/api/fulfill.pdf') return await handleFulfillPdf(req, res, url);
       if (pathname.startsWith('/api/')) return fail(res, 404, 'not_found', 'Not found.');
       if (req.method === 'GET' || req.method === 'HEAD') return await serveStatic(req, res, pathname);
       return fail(res, 405, 'method_not_allowed', 'Method not allowed.');

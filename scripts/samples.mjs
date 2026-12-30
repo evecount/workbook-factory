@@ -8,6 +8,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generateWorkbookPdf } from '../src/workbook.mjs';
+import { generateGuidePdf } from '../src/guidePdf.mjs';
 
 const samplesDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'samples');
 
@@ -75,10 +76,47 @@ export const SAMPLES = [
   },
 ];
 
+export const GUIDE_SAMPLES = [
+  {
+    file: 'marketing-agency-amira-chen.pdf',
+    answers: {
+      guide: 'marketing-agency',
+      name: 'Amira Chen',
+      email: 'amira@example.test',
+      niche: 'independent bakeries',
+      market: 'Leeds',
+      channel: 'instagram',
+      hours: 10,
+      startDate: '2027-01-11',
+      adult: true,
+    },
+  },
+  {
+    file: 'marketing-agency-amira-chen-preview.pdf',
+    preview: true,
+    answers: {
+      guide: 'marketing-agency',
+      name: 'Amira Chen',
+      email: 'amira@example.test',
+      niche: 'independent bakeries',
+      market: 'Leeds',
+      channel: 'instagram',
+      hours: 10,
+      startDate: '2027-01-11',
+      adult: true,
+    },
+  },
+];
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   await mkdir(samplesDir, { recursive: true });
   for (const { file, answers, preview = false } of SAMPLES) {
     const pdf = generateWorkbookPdf(answers, { preview });
+    await writeFile(join(samplesDir, file), pdf);
+    console.log(`${file}  ${pdf.length} bytes${preview ? '  (preview)' : ''}`);
+  }
+  for (const { file, answers, preview = false } of GUIDE_SAMPLES) {
+    const pdf = generateGuidePdf(answers, { preview });
     await writeFile(join(samplesDir, file), pdf);
     console.log(`${file}  ${pdf.length} bytes${preview ? '  (preview)' : ''}`);
   }

@@ -153,9 +153,7 @@ test('checkout unconfigured is a 503 naming vars, never values', async () => {
     assert.equal(res.status, 503);
     const body = await res.json();
     assert.equal(body.error, 'stripe_not_configured');
-    assert.deepEqual(body.missing, [
-      'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_WORKBOOK', 'PUBLIC_BASE_URL',
-    ]);
+    assert.deepEqual(body.missing, ['STRIPE_SECRET_KEY']);
     assert.equal(s.calls.length, 0); // Stripe is never called
     assert.equal((await post(s.base, '/api/stripe/webhook', '{}')).status, 503);
   } finally { await s.close(); }
@@ -178,7 +176,7 @@ test('checkout: one price, payment mode, token once and hashed, answers stay hom
     assert.deepEqual(params.metadata, { orderId: data.orderId });
     assert.deepEqual(params.payment_intent_data, { metadata: { orderId: data.orderId } });
     assert.equal(params.client_reference_id, data.orderId);
-    assert.match(params.success_url, /\/success\.html\?orderId=ord_/);
+    assert.match(params.success_url, /\/success\?session_id=\{CHECKOUT_SESSION_ID\}/);
     assert.ok(opts.idempotencyKey.includes(data.orderId));
 
     // Nothing about the buyer reaches Stripe: no answers, no token.
@@ -188,7 +186,7 @@ test('checkout: one price, payment mode, token once and hashed, answers stay hom
     }
 
     // At rest: answers server-side, token only as its hash.
-    const order = s.store.getOrder(data.orderId);
+    const order = await s.store.getOrder(data.orderId);
     assert.equal(order.answers.goal, 'a very private goal');
     assert.equal(order.accessTokenHash, sha256Hex(data.accessToken));
     assert.ok(!JSON.stringify(order).includes(data.accessToken));
@@ -213,17 +211,17 @@ test('unpaid is 402; a signed webhook unlocks the full PDF; duplicates are no-op
 
     const event = completed(orderId, { eventId: 'evt_paid_1' });
     assert.equal((await sendWebhook(s.base, event)).status, 200);
-    const paidAt = s.store.getOrder(orderId).paidAt;
-    assert.equal(s.store.getOrder(orderId).status, 'paid');
-    assert.equal(s.store.getOrder(orderId).paymentIntentId, 'pi_fake_1');
+    const paidAt = (await s.store.getOrder(orderId)).paidAt;
+    assert.equal((await s.store.getOrder(orderId)).status, 'paid');
+    assert.equal((await s.store.getOrder(orderId)).paymentIntentId, 'pi_fake_1');
 
     // Same event id again, even carrying different facts: acknowledged, not re-applied.
     const replay = completed(orderId, { eventId: 'evt_paid_1', object: { payment_intent: 'pi_evil' } });
     const dup = await sendWebhook(s.base, replay);
     assert.equal(dup.status, 200);
     assert.deepEqual(await dup.json(), { received: true });
-    assert.equal(s.store.getOrder(orderId).paidAt, paidAt);
-    assert.equal(s.store.getOrder(orderId).paymentIntentId, 'pi_fake_1');
+    assert.equal((await s.store.getOrder(orderId)).paidAt, paidAt);
+    assert.equal((await s.store.getOrder(orderId)).paymentIntentId, 'pi_fake_1');
 
     const pdf = await fetch(s.base + '/api/workbook.pdf', bearer(accessToken));
     assert.equal(pdf.status, 200);
@@ -245,14 +243,14 @@ test('webhook refuses bad signatures, stale timestamps, wrong amount or currency
     const good = signed(completed(orderId));
     assert.equal((await post(s.base, '/api/stripe/webhook', good.raw.replace('900', '100'),
       { 'Stripe-Signature': good.header })).status, 400); // tampered body
-    assert.equal(s.store.getOrder(orderId).status, 'pending');
+    assert.equal((await s.store.getOrder(orderId)).status, 'pending');
 
     // Properly signed, but not what this order was priced at: grants nothing.
     assert.equal((await sendWebhook(s.base, completed(orderId, { object: { amount_total: 100 } }))).status, 200);
     assert.equal((await sendWebhook(s.base, completed(orderId, { object: { currency: 'sgd' } }))).status, 200);
     assert.equal((await sendWebhook(s.base, completed(orderId, { object: { payment_status: 'unpaid' } }))).status, 200);
     assert.equal((await sendWebhook(s.base, completed(orderId, { object: { id: 'cs_someone_else' } }))).status, 200);
-    assert.equal(s.store.getOrder(orderId).status, 'pending');
+    assert.equal((await s.store.getOrder(orderId)).status, 'pending');
     assert.equal((await fetch(s.base + '/api/workbook.pdf', bearer(accessToken))).status, 402);
 
     // Unknown event types are acknowledged, not errors.
@@ -269,11 +267,11 @@ test('a full refund revokes the token; a partial one does not', async () => {
 
     await sendWebhook(s.base, { id: 'evt_partial', type: 'charge.refunded',
       data: { object: { payment_intent: 'pi_fake_1', amount: 900, amount_refunded: 100, refunded: false } } });
-    assert.equal(s.store.getOrder(orderId).status, 'paid');
+    assert.equal((await s.store.getOrder(orderId)).status, 'paid');
 
     await sendWebhook(s.base, { id: 'evt_full', type: 'charge.refunded',
       data: { object: { payment_intent: 'pi_fake_1', amount: 900, amount_refunded: 900, refunded: true } } });
-    assert.equal(s.store.getOrder(orderId).status, 'refunded');
+    assert.equal((await s.store.getOrder(orderId)).status, 'refunded');
     const res = await fetch(s.base + '/api/workbook.pdf', bearer(accessToken));
     assert.equal(res.status, 403);
     assert.equal((await res.json()).error, 'entitlement_revoked');
@@ -311,6 +309,10 @@ test('config: US$9 by default, nonsense amounts fall back rather than disabling 
   assert.equal(configFromEnv({ WORKBOOK_AMOUNT_CENTS: 'free' }).amountCents, 900);
   assert.equal(configFromEnv({ WORKBOOK_AMOUNT_CENTS: '0' }).amountCents, 900);
   assert.equal(configFromEnv({ PUBLIC_BASE_URL: 'https://x.test/' }).publicBaseUrl, 'https://x.test');
+  assert.equal(configFromEnv({ APP_BASE_URL: 'https://app.test/' }).appBaseUrl, 'https://app.test');
+  assert.equal(configFromEnv({}).priceWorkbook, 'price_1UrhfyJX7P4FcFtYlDo0UkgD');
+  assert.equal(configFromEnv({}).pricePrint, 'price_1UrhfzJX7P4FcFtYVBhIPWDi');
+  assert.equal(configFromEnv({ DOWNLOAD_TOKEN_SECRET: 'tok' }).downloadLinkSecret, 'tok');
 });
 
 test('the REST client form-encodes and never echoes the key on error', async () => {

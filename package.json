@@ -8,6 +8,10 @@
   },
   "scripts": {
     "start": "node src/main.mjs",
+    "build": "node scripts/migrate.mjs",
     "test": "node --test"
+  },
+  "dependencies": {
+    "pg": "^8.16.3"
   }
 }
