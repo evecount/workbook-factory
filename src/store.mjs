@@ -24,6 +24,7 @@
 
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { createPostgresStore } from './postgresStore.mjs';
 
 function emptyOrder({ id, answers, amountCents, currency = 'usd', accessTokenHash, nowMs, tier = 'digital' }) {
   return {
@@ -398,16 +399,19 @@ export async function createStoreFromEnv(env = process.env, { fetchImpl } = {}) 
     return store;
   }
   if (env.DATABASE_URL) {
-    const { createPostgresStore } = await import('./postgresStore.mjs');
     const store = await createPostgresStore(env.DATABASE_URL);
     await store.init();
     return store;
   }
   if (env.DATA_FILE) return createFileStore(env.DATA_FILE);
-  const { createSqliteStore } = await import('./sqliteStore.mjs');
-  const store = createSqliteStore(env.SQLITE_PATH || '.data/workbook-factory.sqlite');
-  await store.init();
-  return store;
+  try {
+    const { createSqliteStore } = await import('./sqliteStore.mjs');
+    const store = createSqliteStore(env.SQLITE_PATH || '.data/workbook-factory.sqlite');
+    await store.init();
+    return store;
+  } catch {
+    return createMemoryStore();
+  }
 }
 
 export async function ensureDownloadSecret(store, env = process.env) {

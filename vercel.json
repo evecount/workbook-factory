@@ -1,6 +1,11 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "/api/:path*" },
-    { "source": "/:path*", "destination": "/api/:path*" }
-  ]
+    { "source": "/success", "destination": "/index.html" },
+    { "source": "/success.html", "destination": "/index.html" }
+  ],
+  "functions": {
+    "api/**/*.mjs": {
+      "includeFiles": "{src/**,public/**,migrations/**}"
+    }
+  }
 }

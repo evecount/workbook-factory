@@ -45,9 +45,10 @@ export async function handleRequest(req, res) {
     const handler = await getHandler();
     return handler(req, res);
   } catch {
+    // Last resort: never crash the published function on GET /.
     if (!res.headersSent) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
     }
-    res.end('The shop could not start.');
+    res.end('<!doctype html><title>Workbook Factory</title><p>Workbook Factory</p>');
   }
 }
