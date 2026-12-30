@@ -216,7 +216,7 @@ test('Turso HTTP store talks to /v2/pipeline with no SDK', async () => {
       const args = (req.stmt.args ?? []).map((a) => (a.type === 'null' ? null : a.value));
       let cols = [];
       let rows = [];
-      if (/^CREATE /i.test(sql) || /^CREATE INDEX/i.test(sql)) {
+      if (/^CREATE /i.test(sql) || /^CREATE INDEX/i.test(sql) || /^ALTER /i.test(sql)) {
         // schema
       } else if (/^INSERT INTO orders/i.test(sql)) {
         tables.orders.set(args[0], {
@@ -224,6 +224,7 @@ test('Turso HTTP store talks to /v2/pipeline with no SDK', async () => {
           status: args[4], access_token_hash: args[5], created_at: Number(args[6]),
           checkout_session_id: args[7], payment_intent_id: args[8], paid_at: args[9],
           refunded_at: args[10], last_payment_failure: args[11], email: args[12], email_sent_at: args[13],
+          tier: args[14] ?? 'digital',
         });
       } else if (/FROM orders WHERE id = \?/i.test(sql)) {
         const row = tables.orders.get(args[0]);
@@ -238,7 +239,7 @@ test('Turso HTTP store talks to /v2/pipeline with no SDK', async () => {
           value == null ? { type: 'null' } : { type: typeof value === 'number' ? 'integer' : 'text', value: String(value) }
         ))] : [];
       } else if (/UPDATE orders SET/i.test(sql)) {
-        const id = args[13];
+        const id = args[14];
         const current = tables.orders.get(id);
         tables.orders.set(id, {
           ...current,
@@ -248,6 +249,7 @@ test('Turso HTTP store talks to /v2/pipeline with no SDK', async () => {
           refunded_at: args[9] == null ? null : Number(args[9]),
           last_payment_failure: args[10], email: args[11],
           email_sent_at: args[12] == null ? null : Number(args[12]),
+          tier: args[13] ?? current?.tier ?? 'digital',
         });
       } else if (/FROM processed_events/i.test(sql)) {
         cols = [{ name: 'id' }];

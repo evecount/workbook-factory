@@ -8,8 +8,9 @@ Gwen's shape: books catered to different people, workbooks people fill in,
 journals with a short chat back and forth, then the book is made. Sell PDFs.
 Pay once, no subscription, no accounts.
 
-Local build only. Nothing deployed, no spend, no Stripe/GitHub writes, no
-real keys, no AI key needed.
+Live-ready: preview works with no keys; checkout needs `STRIPE_SECRET_KEY`.
+Price IDs default to the US$9 digital and US$29 print prices. Storage falls
+back from Turso to Postgres (`DATABASE_URL`) to a local SQLite file.
 
 ## The product
 
@@ -25,8 +26,9 @@ ruled lines and rating circles, final review. 4 weeks = 12 pages, 8 = 20,
 12 = 28. Adults only; no therapy/medical/financial claims, no exam dumps,
 no stolen content.
 
-Price test: **US$9 one-time, every skin** (env `WORKBOOK_AMOUNT_CENTS=900`
-must match the Stripe price). Print-on-demand is a later paid upsell, not v1.
+Prices: **US$9 digital** and **US$29 print/gift**. After Stripe Checkout the
+buyer returns to `/success?session_id=...` and the server verifies the session
+before serving the PDF.
 
 ## 17-second demo
 

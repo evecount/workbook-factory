@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workbooks and Lazy Girl Job guides, made for you</title>
 <meta name="description" content="Pick a workbook or a 100-task Lazy Girl Job guide, answer a few short questions, and get a PDF made around your answers. Pay once. No account, no subscription.">
+<meta name="color-scheme" content="light">
+<meta property="og:title" content="Workbook Factory">
+<meta property="og:image" content="/og.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   :root{
     --paper:#faf6ef; --card:#fffdf8; --ink:#26221c; --muted:#6f675c;
@@ -13,7 +20,7 @@
     --shadow:0 1px 2px rgba(38,34,28,.05),0 10px 30px rgba(38,34,28,.07);
   }
   *{box-sizing:border-box}
-  html{-webkit-text-size-adjust:100%}
+  html{-webkit-text-size-adjust:100%;color-scheme:light}
   body{
     margin:0; background:var(--paper); color:var(--ink);
     font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -123,7 +130,8 @@
       They are not medical, financial, legal or professional advice, and they make no promises about
       results, clients or income — what they give you is a dated structure for your own work. Your
       answers and email are kept on our server so your PDF can be made and the download link emailed;
-      the payment provider only ever sees an order number.</p>
+      the payment provider only ever sees an order number.
+      Digital downloads are non-refundable once delivered, except in cases of technical error or duplicate charge—email gwen@evecount.com and we'll make it right.</p>
   </footer>
 </div>
 
@@ -142,6 +150,9 @@ const DAY_NAMES = { Mon:'Monday', Tue:'Tuesday', Wed:'Wednesday', Thu:'Thursday'
 let skins = [];
 let guides = [];
 let amountCents = 900;
+let printAmountCents = 2900;
+let tier = 'digital';
+const REFUND_COPY = 'Digital downloads are non-refundable once delivered, except in cases of technical error or duplicate charge—email gwen@evecount.com and we\'ll make it right.';
 let skin = null;          // the chosen skin or guide object
 let product = 'workbook'; // 'workbook' | 'guide'
 let answers = {};         // interview answers, in the engine's shape
@@ -156,9 +167,12 @@ function el(tag, cls, text) {
 }
 function clear(node) { while (node.firstChild) node.removeChild(node.firstChild); }
 function stopPolling() { if (pollTimer) { clearInterval(pollTimer); pollTimer = null; } }
-function priceText() {
-  const d = amountCents / 100;
+function money(cents) {
+  const d = cents / 100;
   return 'US$' + (Number.isInteger(d) ? String(d) : d.toFixed(2));
+}
+function priceText() {
+  return money(tier === 'print' ? printAmountCents : amountCents);
 }
 function accentOf(s) {
   // Skins carry accent as [r, g, b] in 0..1 (the PDF's colour space); a hex
@@ -203,7 +217,7 @@ function saveBlob(blob, filename) {
 
 function showHome(message, isError) {
   stopPolling();
-  skin = null; product = 'workbook'; answers = {}; stepIndex = 0;
+  skin = null; product = 'workbook'; answers = {}; stepIndex = 0; tier = 'digital';
   clear(view);
   if (message) view.appendChild(notice(message, isError));
 
@@ -261,7 +275,7 @@ function showHome(message, isError) {
     addCards(skins, 'workbook');
   }
   view.appendChild(el('p', 'fine',
-    'Every workbook and guide is the same ' + priceText() + ' — a one-time test price while we set this up. ' +
+    'Digital PDFs are ' + money(amountCents) + '. A print/gift copy is ' + money(printAmountCents) + '. ' +
     'You can see a free preview PDF of your own book before paying anything.'));
 }
 
@@ -517,11 +531,25 @@ function showSummary(errorText) {
   }
   p.appendChild(dl);
 
+  const tierRow = el('div', 'choices');
+  const digitalBtn = el('button', 'choice', 'Digital PDF · ' + money(amountCents));
+  const printBtn = el('button', 'choice', 'Print / gift · ' + money(printAmountCents));
+  digitalBtn.type = 'button';
+  printBtn.type = 'button';
+  digitalBtn.setAttribute('aria-pressed', String(tier === 'digital'));
+  printBtn.setAttribute('aria-pressed', String(tier === 'print'));
+  digitalBtn.addEventListener('click', () => { tier = 'digital'; showSummary(); });
+  printBtn.addEventListener('click', () => { tier = 'print'; showSummary(); });
+  tierRow.appendChild(digitalBtn);
+  tierRow.appendChild(printBtn);
+  p.appendChild(tierRow);
+
   p.appendChild(el('p', 'price', priceText() + ', once'));
   const fine = el('div', 'fine');
   fine.appendChild(el('p', null,
-    'A one-time test price while we set this up. No account, no subscription, nothing renews. ' +
+    'Pay once. No account, no subscription, nothing renews. ' +
     'The free preview is a real slice of your own book, so look at that first.'));
+  fine.appendChild(el('p', null, REFUND_COPY));
   fine.appendChild(el('p', null,
     'Because there are no accounts, your download key lives in this browser. ' +
     'Download the PDF when you get back from paying, and keep the file somewhere safe.'));
@@ -567,7 +595,7 @@ function showSummary(errorText) {
     try {
       const res = await fetch('/api/checkout', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers }),
+        body: JSON.stringify({ answers, tier }),
       });
       if (!res.ok) {
         return showSummary(res.status === 503
@@ -599,6 +627,67 @@ function showSummary(errorText) {
 }
 
 /* ---------- after paying ---------- */
+
+async function showSessionSuccess(sessionId) {
+  stopPolling();
+  clear(view);
+  const p = el('section', 'panel');
+  view.appendChild(p);
+  p.appendChild(el('h2', null, 'Your PDF'));
+  const status = el('p', 'status', 'Confirming your payment…');
+  const detail = el('p', 'muted', 'This page checks the Checkout Session with Stripe and unlocks your download.');
+  const row = el('div', 'row');
+  const download = el('button', 'primary', 'Download my PDF');
+  download.type = 'button';
+  download.disabled = true;
+  const home = el('button', 'linkish', 'Back to the catalog');
+  home.type = 'button';
+  home.addEventListener('click', () => showHome());
+  row.appendChild(download); row.appendChild(el('span', 'spacer')); row.appendChild(home);
+  p.appendChild(status); p.appendChild(detail); p.appendChild(row);
+  p.appendChild(el('p', 'fine', REFUND_COPY));
+
+  async function pullPdf(filename) {
+    const res = await fetch('/api/fulfill.pdf?session_id=' + encodeURIComponent(sessionId));
+    if (!res.ok) throw new Error(await apiError(res, 'The PDF could not be downloaded just now.'));
+    saveBlob(await res.blob(), filename || 'workbook.pdf');
+  }
+
+  download.addEventListener('click', async () => {
+    download.disabled = true;
+    download.textContent = 'Making your PDF…';
+    try {
+      await pullPdf(download.dataset.filename);
+      status.className = 'status good';
+      status.textContent = 'Downloaded. Keep the file somewhere safe — that is your copy.';
+    } catch (err) {
+      status.className = 'status bad';
+      status.textContent = err.message || 'The PDF could not be reached. Please try again.';
+    } finally {
+      download.disabled = false;
+      download.textContent = 'Download my PDF';
+    }
+  });
+
+  try {
+    const res = await fetch('/api/fulfill?session_id=' + encodeURIComponent(sessionId));
+    if (!res.ok) {
+      status.className = 'status bad';
+      status.textContent = await apiError(res, 'Payment could not be confirmed yet.');
+      return;
+    }
+    const data = await res.json();
+    download.dataset.filename = data.filename || 'workbook.pdf';
+    download.disabled = false;
+    status.className = 'status good';
+    status.textContent = 'Paid, thank you. Your PDF is ready.';
+    detail.textContent = 'Your download is starting. You can also use the button below.';
+    try { await pullPdf(data.filename); } catch { /* button remains available */ }
+  } catch {
+    status.className = 'status bad';
+    status.textContent = 'Payment could not be confirmed just now. Please refresh in a moment.';
+  }
+}
 
 function showSuccess(orderId) {
   stopPolling();
@@ -714,7 +803,8 @@ function showSuccess(orderId) {
       const data = await res.json();
       skins = Array.isArray(data.skins) ? data.skins : [];
       if (Number.isInteger(data.amountCents) && data.amountCents > 0) amountCents = data.amountCents;
-      document.getElementById('price-fact').textContent = priceText() + ', paid once';
+      if (Number.isInteger(data.printAmountCents) && data.printAmountCents > 0) printAmountCents = data.printAmountCents;
+      document.getElementById('price-fact').textContent = money(amountCents) + ' digital · ' + money(printAmountCents) + ' print';
     }
     try {
       const g = await fetch('/api/guides');
@@ -725,7 +815,10 @@ function showSuccess(orderId) {
     } catch { /* catalog still shows workbooks */ }
   } catch { /* showHome explains */ }
 
-  if (window.location.pathname === '/success.html' || params.get('orderId')) {
+  if (params.get('session_id')) {
+    return showSessionSuccess(params.get('session_id'));
+  }
+  if (window.location.pathname === '/success' || window.location.pathname === '/success.html' || params.get('orderId')) {
     return showSuccess(params.get('orderId'));
   }
   if (params.get('checkout') === 'cancelled') {

@@ -25,7 +25,7 @@
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 
-function emptyOrder({ id, answers, amountCents, currency = 'usd', accessTokenHash, nowMs }) {
+function emptyOrder({ id, answers, amountCents, currency = 'usd', accessTokenHash, nowMs, tier = 'digital' }) {
   return {
     id,
     answers: structuredClone(answers),
@@ -41,6 +41,7 @@ function emptyOrder({ id, answers, amountCents, currency = 'usd', accessTokenHas
     lastPaymentFailure: null,
     email: answers?.email ?? null,
     emailSentAt: null,
+    tier,
   };
 }
 
@@ -48,6 +49,7 @@ class BaseStore {
   constructor() {
     this.orders = new Map();
     this.processedEvents = new Set();
+    this.meta = new Map();
   }
 
   persist() {}
@@ -82,6 +84,14 @@ class BaseStore {
     return null;
   }
 
+  async getOrderByCheckoutSession(sessionId) {
+    if (!sessionId) return null;
+    for (const o of this.orders.values()) {
+      if (o.checkoutSessionId === sessionId) return structuredClone(o);
+    }
+    return null;
+  }
+
   async updateOrder(orderId, patch) {
     const o = this.orders.get(orderId);
     if (!o) return null;
@@ -96,6 +106,15 @@ class BaseStore {
 
   async recordProcessedEvent(eventId) {
     this.processedEvents.add(eventId);
+    this.persist();
+  }
+
+  async getMeta(key) {
+    return this.meta.has(key) ? this.meta.get(key) : null;
+  }
+
+  async setMeta(key, value) {
+    this.meta.set(key, value);
     this.persist();
   }
 }
@@ -114,6 +133,7 @@ export function createFileStore(filePath) {
     const data = JSON.parse(readFileSync(filePath, 'utf8'));
     for (const o of data.orders ?? []) store.orders.set(o.id, o);
     store.processedEvents = new Set(data.processedEvents ?? []);
+    store.meta = new Map(Object.entries(data.meta ?? {}));
   } else {
     mkdirSync(dirname(filePath), { recursive: true });
   }
@@ -122,6 +142,7 @@ export function createFileStore(filePath) {
     writeFileSync(tmp, JSON.stringify({
       orders: [...store.orders.values()],
       processedEvents: [...store.processedEvents],
+      meta: Object.fromEntries(store.meta),
     }), { mode: 0o600 });
     renameSync(tmp, filePath);
   };
@@ -181,12 +202,13 @@ function orderFromRow(row) {
     lastPaymentFailure: row.last_payment_failure ? JSON.parse(row.last_payment_failure) : null,
     email: row.email,
     emailSentAt: row.email_sent_at == null ? null : Number(row.email_sent_at),
+    tier: row.tier ?? 'digital',
   };
 }
 
 const ORDER_COLUMNS = `id, answers, amount_cents, currency, status, access_token_hash,
   created_at, checkout_session_id, payment_intent_id, paid_at, refunded_at,
-  last_payment_failure, email, email_sent_at`;
+  last_payment_failure, email, email_sent_at, tier`;
 
 /**
  * Turso / libSQL store over the HTTP pipeline API. Zero npm dependencies.
@@ -252,27 +274,34 @@ export function createTursoStore({
           refunded_at INTEGER,
           last_payment_failure TEXT,
           email TEXT,
-          email_sent_at INTEGER
+          email_sent_at INTEGER,
+          tier TEXT
         )` },
         { sql: 'CREATE INDEX IF NOT EXISTS orders_token ON orders(access_token_hash)' },
         { sql: 'CREATE INDEX IF NOT EXISTS orders_pi ON orders(payment_intent_id)' },
+        { sql: 'CREATE INDEX IF NOT EXISTS orders_session ON orders(checkout_session_id)' },
         { sql: `CREATE TABLE IF NOT EXISTS processed_events (
           id TEXT PRIMARY KEY,
           processed_at INTEGER NOT NULL
         )` },
+        { sql: `CREATE TABLE IF NOT EXISTS app_meta (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        )` },
       ]);
+      try { await execute('ALTER TABLE orders ADD COLUMN tier TEXT'); } catch { /* already present */ }
     },
 
     async createOrder(input) {
       const order = emptyOrder(input);
       await execute(
-        `INSERT INTO orders (${ORDER_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO orders (${ORDER_COLUMNS}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           order.id, JSON.stringify(order.answers), order.amountCents, order.currency,
           order.status, order.accessTokenHash, order.createdAt, order.checkoutSessionId,
           order.paymentIntentId, order.paidAt, order.refundedAt,
           order.lastPaymentFailure ? JSON.stringify(order.lastPaymentFailure) : null,
-          order.email, order.emailSentAt,
+          order.email, order.emailSentAt, order.tier,
         ],
       );
       return order;
@@ -298,6 +327,15 @@ export function createTursoStore({
       return orderFromRow(rowsFromResult(result)[0] ?? null);
     },
 
+    async getOrderByCheckoutSession(sessionId) {
+      if (!sessionId) return null;
+      const result = await execute(
+        `SELECT ${ORDER_COLUMNS} FROM orders WHERE checkout_session_id = ? LIMIT 1`,
+        [sessionId],
+      );
+      return orderFromRow(rowsFromResult(result)[0] ?? null);
+    },
+
     async updateOrder(orderId, patch) {
       const current = await store.getOrder(orderId);
       if (!current) return null;
@@ -306,7 +344,7 @@ export function createTursoStore({
         `UPDATE orders SET answers = ?, amount_cents = ?, currency = ?, status = ?,
           access_token_hash = ?, created_at = ?, checkout_session_id = ?,
           payment_intent_id = ?, paid_at = ?, refunded_at = ?,
-          last_payment_failure = ?, email = ?, email_sent_at = ?
+          last_payment_failure = ?, email = ?, email_sent_at = ?, tier = ?
          WHERE id = ?`,
         [
           JSON.stringify(next.answers), next.amountCents, next.currency, next.status,
@@ -314,6 +352,7 @@ export function createTursoStore({
           next.paymentIntentId, next.paidAt, next.refundedAt,
           next.lastPaymentFailure ? JSON.stringify(next.lastPaymentFailure) : null,
           next.email ?? next.answers?.email ?? null, next.emailSentAt ?? null,
+          next.tier ?? 'digital',
           orderId,
         ],
       );
@@ -331,6 +370,18 @@ export function createTursoStore({
         [eventId, Date.now()],
       );
     },
+
+    async getMeta(key) {
+      const result = await execute('SELECT value FROM app_meta WHERE key = ?', [key]);
+      return rowsFromResult(result)[0]?.value ?? null;
+    },
+
+    async setMeta(key, value) {
+      await execute(
+        'INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
+        [key, value],
+      );
+    },
   };
 
   return store;
@@ -346,6 +397,28 @@ export async function createStoreFromEnv(env = process.env, { fetchImpl } = {}) 
     await store.init();
     return store;
   }
+  if (env.DATABASE_URL) {
+    const { createPostgresStore } = await import('./postgresStore.mjs');
+    const store = await createPostgresStore(env.DATABASE_URL);
+    await store.init();
+    return store;
+  }
   if (env.DATA_FILE) return createFileStore(env.DATA_FILE);
-  return createMemoryStore();
+  const { createSqliteStore } = await import('./sqliteStore.mjs');
+  const store = createSqliteStore(env.SQLITE_PATH || '.data/workbook-factory.sqlite');
+  await store.init();
+  return store;
+}
+
+export async function ensureDownloadSecret(store, env = process.env) {
+  const fromEnv = env.DOWNLOAD_TOKEN_SECRET || env.DOWNLOAD_LINK_SECRET || '';
+  if (fromEnv) return fromEnv;
+  if (store?.getMeta) {
+    const existing = await store.getMeta('download_token_secret');
+    if (existing) return existing;
+    const generated = (await import('node:crypto')).randomBytes(32).toString('base64url');
+    await store.setMeta('download_token_secret', generated);
+    return generated;
+  }
+  return (await import('node:crypto')).randomBytes(32).toString('base64url');
 }

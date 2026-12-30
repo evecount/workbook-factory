@@ -1,0 +1,7 @@
+.data/
+.pglite/
+samples/
+node_modules/
+*.sqlite
+*.sqlite-journal
+.env

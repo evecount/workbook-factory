@@ -32,7 +32,7 @@ export function missingEmailEnv(config) {
   const missing = [];
   if (!config.resendApiKey) missing.push('RESEND_API_KEY');
   if (!config.emailFrom) missing.push('EMAIL_FROM');
-  if (!config.downloadLinkSecret) missing.push('DOWNLOAD_LINK_SECRET');
+  if (!config.downloadLinkSecret) missing.push('DOWNLOAD_TOKEN_SECRET');
   return missing;
 }
 

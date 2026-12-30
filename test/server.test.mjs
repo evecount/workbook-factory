@@ -153,9 +153,7 @@ test('checkout unconfigured is a 503 naming vars, never values', async () => {
     assert.equal(res.status, 503);
     const body = await res.json();
     assert.equal(body.error, 'stripe_not_configured');
-    assert.deepEqual(body.missing, [
-      'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_WORKBOOK', 'PUBLIC_BASE_URL',
-    ]);
+    assert.deepEqual(body.missing, ['STRIPE_SECRET_KEY']);
     assert.equal(s.calls.length, 0); // Stripe is never called
     assert.equal((await post(s.base, '/api/stripe/webhook', '{}')).status, 503);
   } finally { await s.close(); }
@@ -178,7 +176,7 @@ test('checkout: one price, payment mode, token once and hashed, answers stay hom
     assert.deepEqual(params.metadata, { orderId: data.orderId });
     assert.deepEqual(params.payment_intent_data, { metadata: { orderId: data.orderId } });
     assert.equal(params.client_reference_id, data.orderId);
-    assert.match(params.success_url, /\/success\.html\?orderId=ord_/);
+    assert.match(params.success_url, /\/success\?session_id=\{CHECKOUT_SESSION_ID\}/);
     assert.ok(opts.idempotencyKey.includes(data.orderId));
 
     // Nothing about the buyer reaches Stripe: no answers, no token.
@@ -311,6 +309,10 @@ test('config: US$9 by default, nonsense amounts fall back rather than disabling 
   assert.equal(configFromEnv({ WORKBOOK_AMOUNT_CENTS: 'free' }).amountCents, 900);
   assert.equal(configFromEnv({ WORKBOOK_AMOUNT_CENTS: '0' }).amountCents, 900);
   assert.equal(configFromEnv({ PUBLIC_BASE_URL: 'https://x.test/' }).publicBaseUrl, 'https://x.test');
+  assert.equal(configFromEnv({ APP_BASE_URL: 'https://app.test/' }).appBaseUrl, 'https://app.test');
+  assert.equal(configFromEnv({}).priceWorkbook, 'price_1UrhfyJX7P4FcFtYlDo0UkgD');
+  assert.equal(configFromEnv({}).pricePrint, 'price_1UrhfzJX7P4FcFtYVBhIPWDi');
+  assert.equal(configFromEnv({ DOWNLOAD_TOKEN_SECRET: 'tok' }).downloadLinkSecret, 'tok');
 });
 
 test('the REST client form-encodes and never echoes the key on error', async () => {
