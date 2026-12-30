@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://workbookfactory.evecount.com/sitemap.xml
