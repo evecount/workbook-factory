@@ -1,0 +1,495 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [7 0 R 9 0 R 11 0 R] /Count 3 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Oblique /Encoding /WinAnsiEncoding >>
+endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-BoldOblique /Encoding /WinAnsiEncoding >>
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 5709 >>
+stream
+0.98 0.97 0.94 rg
+0 0 595.28 841.89 re f
+0.85 0.85 0.94 rg
+755.28 801.89 m
+755.28 906.83 670.22 991.89 565.28 991.89 c
+460.34 991.89 375.28 906.83 375.28 801.89 c
+375.28 696.95 460.34 611.89 565.28 611.89 c
+670.22 611.89 755.28 696.95 755.28 801.89 c
+f
+0.24 0.27 0.68 RG 1.2 w
+697.28 801.89 m
+697.28 874.79 638.18 933.89 565.28 933.89 c
+492.38 933.89 433.28 874.79 433.28 801.89 c
+433.28 728.99 492.38 669.89 565.28 669.89 c
+638.18 669.89 697.28 728.99 697.28 801.89 c
+S
+0.24 0.27 0.68 rg
+639.28 801.89 m
+639.28 842.76 606.15 875.89 565.28 875.89 c
+524.41 875.89 491.28 842.76 491.28 801.89 c
+491.28 761.02 524.41 727.89 565.28 727.89 c
+606.15 727.89 639.28 761.02 639.28 801.89 c
+f
+0.24 0.27 0.68 rg
+0 0 10 841.89 re f
+0.21 0.23 0.52 rg
+65.5 767.89 m
+114.1 767.89 l
+119.35 767.89 123.6 763.64 123.6 758.39 c
+123.6 758.39 l
+123.6 753.14 119.35 748.89 114.1 748.89 c
+65.5 748.89 l
+60.25 748.89 56 753.14 56 758.39 c
+56 758.39 l
+56 763.64 60.25 767.89 65.5 767.89 c
+f
+BT /F2 8.5 Tf 1 1 1 rg 1.2 Tc 66 754.39 Td (PREVIEW) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 56 725.39 Td (A FILL-IN WORKBOOK, MADE FOR ONE PERSON) Tj ET
+BT /F2 39 Tf 0.14 0.16 0.19 rg 0 Tc 56 672.89 Td (Calculus for ML) Tj ET
+BT /F3 13.5 Tf 0.43 0.46 0.51 rg 0 Tc 56 645.39 Td (A dated practice path through the calculus behind machine) Tj ET
+BT /F3 13.5 Tf 0.43 0.46 0.51 rg 0 Tc 56 626.39 Td (learning.) Tj ET
+0.24 0.27 0.68 rg
+56 595.39 54 3.5 re f
+1 1 1 rg
+0.85 0.85 0.94 RG 1.2 w
+68 564.89 m
+527.28 564.89 l
+533.91 564.89 539.28 559.52 539.28 552.89 c
+539.28 443.89 l
+539.28 437.26 533.91 431.89 527.28 431.89 c
+68 431.89 l
+61.37 431.89 56 437.26 56 443.89 c
+56 552.89 l
+56 559.52 61.37 564.89 68 564.89 c
+B
+0.24 0.27 0.68 rg
+56 445.89 4 105 re f
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 80 532.39 Td (MADE FOR) Tj ET
+BT /F2 19 Tf 0.14 0.16 0.19 rg 0 Tc 80 505.89 Td (Sample Reader) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 80 479.39 Td (YOUR GOAL) Tj ET
+BT /F1 12.5 Tf 0.14 0.16 0.19 rg 0 Tc 80 459.39 Td (Reading ML papers without flinching at the gradients) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 56 393.39 Td (WHY IT MATTERS) Tj ET
+BT /F3 11.5 Tf 0.43 0.46 0.51 rg 0 Tc 56 372.39 Td (I want a dated book that fits a real week.) Tj ET
+BT /F2 10 Tf 0.21 0.23 0.52 rg 0 Tc 56 334.89 Td (This preview holds the cover, how to use the book, and your week 1 plan. The full workbook) Tj ET
+BT /F2 10 Tf 0.21 0.23 0.52 rg 0 Tc 56 320.39 Td (adds the map and tracker, every remaining week, a journal page per week, and the final review.) Tj ET
+BT /F2 8.5 Tf 0.43 0.46 0.51 rg 1.7 Tc 56 285.39 Td (12 SESSIONS, ONE DOT EACH) Tj ET
+0.24 0.27 0.68 rg
+65.5 263.89 m
+65.5 266.38 63.49 268.39 61 268.39 c
+58.51 268.39 56.5 266.38 56.5 263.89 c
+56.5 261.4 58.51 259.39 61 259.39 c
+63.49 259.39 65.5 261.4 65.5 263.89 c
+f
+0.85 0.85 0.94 rg
+82.5 263.89 m
+82.5 266.38 80.49 268.39 78 268.39 c
+75.51 268.39 73.5 266.38 73.5 263.89 c
+73.5 261.4 75.51 259.39 78 259.39 c
+80.49 259.39 82.5 261.4 82.5 263.89 c
+f
+0.85 0.85 0.94 rg
+99.5 263.89 m
+99.5 266.38 97.49 268.39 95 268.39 c
+92.51 268.39 90.5 266.38 90.5 263.89 c
+90.5 261.4 92.51 259.39 95 259.39 c
+97.49 259.39 99.5 261.4 99.5 263.89 c
+f
+0.24 0.27 0.68 rg
+116.5 263.89 m
+116.5 266.38 114.49 268.39 112 268.39 c
+109.51 268.39 107.5 266.38 107.5 263.89 c
+107.5 261.4 109.51 259.39 112 259.39 c
+114.49 259.39 116.5 261.4 116.5 263.89 c
+f
+0.85 0.85 0.94 rg
+133.5 263.89 m
+133.5 266.38 131.49 268.39 129 268.39 c
+126.51 268.39 124.5 266.38 124.5 263.89 c
+124.5 261.4 126.51 259.39 129 259.39 c
+131.49 259.39 133.5 261.4 133.5 263.89 c
+f
+0.85 0.85 0.94 rg
+150.5 263.89 m
+150.5 266.38 148.49 268.39 146 268.39 c
+143.51 268.39 141.5 266.38 141.5 263.89 c
+141.5 261.4 143.51 259.39 146 259.39 c
+148.49 259.39 150.5 261.4 150.5 263.89 c
+f
+0.24 0.27 0.68 rg
+167.5 263.89 m
+167.5 266.38 165.49 268.39 163 268.39 c
+160.51 268.39 158.5 266.38 158.5 263.89 c
+158.5 261.4 160.51 259.39 163 259.39 c
+165.49 259.39 167.5 261.4 167.5 263.89 c
+f
+0.85 0.85 0.94 rg
+184.5 263.89 m
+184.5 266.38 182.49 268.39 180 268.39 c
+177.51 268.39 175.5 266.38 175.5 263.89 c
+175.5 261.4 177.51 259.39 180 259.39 c
+182.49 259.39 184.5 261.4 184.5 263.89 c
+f
+0.85 0.85 0.94 rg
+201.5 263.89 m
+201.5 266.38 199.49 268.39 197 268.39 c
+194.51 268.39 192.5 266.38 192.5 263.89 c
+192.5 261.4 194.51 259.39 197 259.39 c
+199.49 259.39 201.5 261.4 201.5 263.89 c
+f
+0.24 0.27 0.68 rg
+218.5 263.89 m
+218.5 266.38 216.49 268.39 214 268.39 c
+211.51 268.39 209.5 266.38 209.5 263.89 c
+209.5 261.4 211.51 259.39 214 259.39 c
+216.49 259.39 218.5 261.4 218.5 263.89 c
+f
+0.85 0.85 0.94 rg
+235.5 263.89 m
+235.5 266.38 233.49 268.39 231 268.39 c
+228.51 268.39 226.5 266.38 226.5 263.89 c
+226.5 261.4 228.51 259.39 231 259.39 c
+233.49 259.39 235.5 261.4 235.5 263.89 c
+f
+0.85 0.85 0.94 rg
+252.5 263.89 m
+252.5 266.38 250.49 268.39 248 268.39 c
+245.51 268.39 243.5 266.38 243.5 263.89 c
+243.5 261.4 245.51 259.39 248 259.39 c
+250.49 259.39 252.5 261.4 252.5 263.89 c
+f
+0.85 0.85 0.94 RG 1 w
+56 179.89 m 539.28 179.89 l S
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 56 149.39 Td (DATES) Tj ET
+BT /F2 11 Tf 0.14 0.16 0.19 rg 0 Tc 56 128.89 Td (4 Jan ñ 31 Jan 2027) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 217.09 149.39 Td (RHYTHM) Tj ET
+BT /F2 11 Tf 0.14 0.16 0.19 rg 0 Tc 217.09 128.89 Td (Mon, Wed and Sat ∑ 30) Tj ET
+BT /F2 11 Tf 0.14 0.16 0.19 rg 0 Tc 217.09 113.89 Td (minutes) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 378.19 149.39 Td (THE BOOK) Tj ET
+BT /F2 11 Tf 0.14 0.16 0.19 rg 0 Tc 378.19 128.89 Td (4 weeks ∑ 12 sessions) Tj ET
+0.83 0.84 0.86 RG 0.7 w
+56 55.89 m 539.28 55.89 l S
+BT /F1 8.5 Tf 0.43 0.46 0.51 rg 0 Tc 56 37.89 Td (Calculus for ML ∑ preview) Tj ET
+BT /F2 8.5 Tf 0.43 0.46 0.51 rg 0 Tc 522.74 37.89 Td (1 / 3) Tj ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 5377 >>
+stream
+1 1 1 rg
+0 0 595.28 841.89 re f
+0.24 0.27 0.68 rg
+0 834.89 595.28 7 re f
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 56 793.39 Td (CALCULUS FOR ML) Tj ET
+BT /F2 8.5 Tf 0.43 0.46 0.51 rg 1.7 Tc 488.18 793.39 Td (PREVIEW) Tj ET
+BT /F2 26 Tf 0.14 0.16 0.19 rg 0 Tc 56 739.89 Td (How to use this book) Tj ET
+BT /F1 11 Tf 0.43 0.46 0.51 rg 0 Tc 56 716.89 Td (Paper and pencil, your chosen course or book open beside you. By hand first, always. Each week) Tj ET
+BT /F1 11 Tf 0.43 0.46 0.51 rg 0 Tc 56 700.39 Td (runs seven days from 4 Jan 2027, with a session on Mon, Wed and Sat. Print it, or keep it on a) Tj ET
+BT /F1 11 Tf 0.43 0.46 0.51 rg 0 Tc 56 683.89 Td (tablet and write on the pages.) Tj ET
+0.94 0.94 0.97 rg
+66 658.39 m
+199.09 658.39 l
+204.62 658.39 209.09 653.91 209.09 648.39 c
+209.09 530.39 l
+209.09 524.87 204.62 520.39 199.09 520.39 c
+66 520.39 l
+60.48 520.39 56 524.87 56 530.39 c
+56 648.39 l
+56 653.91 60.48 658.39 66 658.39 c
+f
+0.24 0.27 0.68 rg
+91 634.39 m
+91 640.47 86.08 645.39 80 645.39 c
+73.92 645.39 69 640.47 69 634.39 c
+69 628.31 73.92 623.39 80 623.39 c
+86.08 623.39 91 628.31 91 634.39 c
+f
+BT /F2 10.5 Tf 1 1 1 rg 0 Tc 77.08 630.39 Td (1) Tj ET
+BT /F2 11.5 Tf 0.14 0.16 0.19 rg 0 Tc 70 602.39 Td (Show up) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 70 584.59 Td (On each dated day, do the) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 70 570.59 Td (one session written there.) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 70 556.59 Td (30 minutes, timer on,) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 70 542.59 Td (nothing else.) Tj ET
+0.94 0.94 0.97 rg
+231.09 658.39 m
+364.19 658.39 l
+369.71 658.39 374.19 653.91 374.19 648.39 c
+374.19 530.39 l
+374.19 524.87 369.71 520.39 364.19 520.39 c
+231.09 520.39 l
+225.57 520.39 221.09 524.87 221.09 530.39 c
+221.09 648.39 l
+221.09 653.91 225.57 658.39 231.09 658.39 c
+f
+0.24 0.27 0.68 rg
+256.09 634.39 m
+256.09 640.47 251.17 645.39 245.09 645.39 c
+239.02 645.39 234.09 640.47 234.09 634.39 c
+234.09 628.31 239.02 623.39 245.09 623.39 c
+251.17 623.39 256.09 628.31 256.09 634.39 c
+f
+BT /F2 10.5 Tf 1 1 1 rg 0 Tc 242.17 630.39 Td (2) Tj ET
+BT /F2 11.5 Tf 0.14 0.16 0.19 rg 0 Tc 235.09 602.39 Td (Tick it off) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 235.09 584.59 Td (Tick the box and write one) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 235.09 570.59 Td (honest line about it. Small) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 235.09 556.59 Td (and done beats grand and) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 235.09 542.59 Td (planned.) Tj ET
+0.94 0.94 0.97 rg
+396.19 658.39 m
+529.28 658.39 l
+534.8 658.39 539.28 653.91 539.28 648.39 c
+539.28 530.39 l
+539.28 524.87 534.8 520.39 529.28 520.39 c
+396.19 520.39 l
+390.66 520.39 386.19 524.87 386.19 530.39 c
+386.19 648.39 l
+386.19 653.91 390.66 658.39 396.19 658.39 c
+f
+0.24 0.27 0.68 rg
+421.19 634.39 m
+421.19 640.47 416.26 645.39 410.19 645.39 c
+404.11 645.39 399.19 640.47 399.19 634.39 c
+399.19 628.31 404.11 623.39 410.19 623.39 c
+416.26 623.39 421.19 628.31 421.19 634.39 c
+f
+BT /F2 10.5 Tf 1 1 1 rg 0 Tc 407.27 630.39 Td (3) Tj ET
+BT /F2 11.5 Tf 0.14 0.16 0.19 rg 0 Tc 400.19 602.39 Td (Review weekly) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 400.19 584.59 Td (At the end of each week, fill) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 400.19 570.59 Td (the journal page. Five quiet) Tj ET
+BT /F1 9.8 Tf 0.43 0.46 0.51 rg 0 Tc 400.19 556.59 Td (minutes is plenty.) Tj ET
+1 1 1 rg
+0.83 0.84 0.86 RG 1.1 w
+68 494.39 m
+527.28 494.39 l
+533.91 494.39 539.28 489.02 539.28 482.39 c
+539.28 229.89 l
+539.28 223.26 533.91 217.89 527.28 217.89 c
+68 217.89 l
+61.37 217.89 56 223.26 56 229.89 c
+56 482.39 l
+56 489.02 61.37 494.39 68 494.39 c
+B
+0.24 0.27 0.68 rg
+56 231.89 4 248.5 re f
+BT /F2 15 Tf 0.14 0.16 0.19 rg 0 Tc 80 455.39 Td (Your answers) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 80 427.89 Td (MADE FOR) Tj ET
+BT /F1 11 Tf 0.14 0.16 0.19 rg 0 Tc 80 410.39 Td (Sample Reader) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 80 385.39 Td (YOUR GOAL) Tj ET
+BT /F1 11 Tf 0.14 0.16 0.19 rg 0 Tc 80 367.89 Td (Reading ML papers without flinching at the gradients) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 80 342.89 Td (WHY IT MATTERS) Tj ET
+BT /F1 11 Tf 0.14 0.16 0.19 rg 0 Tc 80 325.39 Td (I want a dated book that fits a real week.) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 80 300.39 Td (WHAT TENDS TO GET IN THE WAY) Tj ET
+BT /F1 11 Tf 0.14 0.16 0.19 rg 0 Tc 80 282.89 Td (Evenings disappear too easily) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 80 257.89 Td (YOUR RHYTHM) Tj ET
+BT /F1 11 Tf 0.14 0.16 0.19 rg 0 Tc 80 240.39 Td (4 weeks from 4 Jan 2027 ∑ Mon, Wed and Sat ∑ 30 minutes a session) Tj ET
+BT /F2 10 Tf 0.21 0.23 0.52 rg 0 Tc 56 187.89 Td (Preview: the next page is your week 1 plan. The full book continues with the map and tracker, every) Tj ET
+BT /F2 10 Tf 0.21 0.23 0.52 rg 0 Tc 56 173.39 Td (weekís plan and journal pages, and a final review.) Tj ET
+BT /F3 8.8 Tf 0.43 0.46 0.51 rg 0 Tc 56 84.09 Td (A practice planner, not a textbook. It sequences the topics and records your work; learn each topic from your chosen course) Tj ET
+BT /F3 8.8 Tf 0.43 0.46 0.51 rg 0 Tc 56 71.59 Td (or book, and check your working against it.) Tj ET
+0.83 0.84 0.86 RG 0.7 w
+56 55.89 m 539.28 55.89 l S
+BT /F1 8.5 Tf 0.43 0.46 0.51 rg 0 Tc 56 37.89 Td (Calculus for ML ∑ preview) Tj ET
+BT /F2 8.5 Tf 0.43 0.46 0.51 rg 0 Tc 522.74 37.89 Td (2 / 3) Tj ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 5396 >>
+stream
+1 1 1 rg
+0 0 595.28 841.89 re f
+0.24 0.27 0.68 rg
+0 834.89 595.28 7 re f
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 56 793.39 Td (CALCULUS FOR ML) Tj ET
+BT /F2 8.5 Tf 0.43 0.46 0.51 rg 1.7 Tc 488.18 793.39 Td (PREVIEW) Tj ET
+BT /F2 30 Tf 0.14 0.16 0.19 rg 0 Tc 56 737.89 Td (Week 1) Tj ET
+BT /F2 11 Tf 0.43 0.46 0.51 rg 0 Tc 437.16 737.89 Td (4 Jan ñ 10 Jan 2027) Tj ET
+BT /F2 16.5 Tf 0.21 0.23 0.52 rg 0 Tc 56 707.39 Td (Functions and graphs, again) Tj ET
+0.94 0.94 0.97 rg
+68 689.89 m
+527.28 689.89 l
+533.91 689.89 539.28 684.52 539.28 677.89 c
+539.28 596.39 l
+539.28 589.76 533.91 584.39 527.28 584.39 c
+68 584.39 l
+61.37 584.39 56 589.76 56 596.39 c
+56 677.89 l
+56 684.52 61.37 689.89 68 689.89 c
+f
+BT /F1 10.8 Tf 0.14 0.16 0.19 rg 0 Tc 76 661.09 Td (Revisit functions and their graphs in your course until sketching one feels like a reflex again.) Tj ET
+0.85 0.85 0.94 RG 1 w
+76 648.39 m 519.28 648.39 l S
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 76 633.89 Td (YOUR GOAL) Tj ET
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 309.64 633.89 Td (IF IT WOBBLES) Tj ET
+BT /F1 9.6 Tf 0.14 0.16 0.19 rg 0 Tc 76 617.79 Td (Reading ML papers without flinching at the) Tj ET
+BT /F1 9.6 Tf 0.14 0.16 0.19 rg 0 Tc 76 604.29 Td (gradients) Tj ET
+BT /F1 9.6 Tf 0.14 0.16 0.19 rg 0 Tc 309.64 617.79 Td (Evenings disappear too easily ó shrink the) Tj ET
+BT /F1 9.6 Tf 0.14 0.16 0.19 rg 0 Tc 309.64 604.29 Td (session, do not skip it.) Tj ET
+BT /F2 8.5 Tf 0.43 0.46 0.51 rg 1.7 Tc 56 551.89 Td (SESSIONS ∑ 30 MINUTES EACH) Tj ET
+1 1 1 rg
+0.24 0.27 0.68 RG 1.2 w
+59.5 538.39 m
+71.5 538.39 l
+73.43 538.39 75 536.82 75 534.89 c
+75 522.89 l
+75 520.96 73.43 519.39 71.5 519.39 c
+59.5 519.39 l
+57.57 519.39 56 520.96 56 522.89 c
+56 534.89 l
+56 536.82 57.57 538.39 59.5 538.39 c
+B
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 90 530.89 Td (MON) Tj ET
+BT /F2 11.5 Tf 0.14 0.16 0.19 rg 0 Tc 90 510.39 Td (4 Jan) Tj ET
+BT /F2 12.5 Tf 0.14 0.16 0.19 rg 0 Tc 164 526.39 Td (Read) Tj ET
+0.85 0.85 0.94 rg
+494.18 540.39 m
+529.78 540.39 l
+535.03 540.39 539.28 536.14 539.28 530.89 c
+539.28 530.89 l
+539.28 525.64 535.03 521.39 529.78 521.39 c
+494.18 521.39 l
+488.94 521.39 484.68 525.64 484.68 530.89 c
+484.68 530.89 l
+484.68 536.14 488.94 540.39 494.18 540.39 c
+f
+BT /F2 8.5 Tf 0.21 0.23 0.52 rg 1.2 Tc 494.68 526.89 Td (30 MIN) Tj ET
+BT /F1 10.2 Tf 0.43 0.46 0.51 rg 0 Tc 164 510.19 Td (Work through the next section of your course on this weekís topic,) Tj ET
+BT /F1 10.2 Tf 0.43 0.46 0.51 rg 0 Tc 164 496.19 Td (pencil moving.) Tj ET
+0.83 0.84 0.86 RG 0.8 w
+[2 3] 0 d
+164 470.39 m 539.28 470.39 l S
+[] 0 d
+0.83 0.84 0.86 RG 0.7 w
+56 452.39 m 539.28 452.39 l S
+1 1 1 rg
+0.24 0.27 0.68 RG 1.2 w
+59.5 446.39 m
+71.5 446.39 l
+73.43 446.39 75 444.82 75 442.89 c
+75 430.89 l
+75 428.96 73.43 427.39 71.5 427.39 c
+59.5 427.39 l
+57.57 427.39 56 428.96 56 430.89 c
+56 442.89 l
+56 444.82 57.57 446.39 59.5 446.39 c
+B
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 90 438.89 Td (WED) Tj ET
+BT /F2 11.5 Tf 0.14 0.16 0.19 rg 0 Tc 90 418.39 Td (6 Jan) Tj ET
+BT /F2 12.5 Tf 0.14 0.16 0.19 rg 0 Tc 164 434.39 Td (Drill) Tj ET
+0.85 0.85 0.94 rg
+494.18 448.39 m
+529.78 448.39 l
+535.03 448.39 539.28 444.14 539.28 438.89 c
+539.28 438.89 l
+539.28 433.64 535.03 429.39 529.78 429.39 c
+494.18 429.39 l
+488.94 429.39 484.68 433.64 484.68 438.89 c
+484.68 438.89 l
+484.68 444.14 488.94 448.39 494.18 448.39 c
+f
+BT /F2 8.5 Tf 0.21 0.23 0.52 rg 1.2 Tc 494.68 434.89 Td (30 MIN) Tj ET
+BT /F1 10.2 Tf 0.43 0.46 0.51 rg 0 Tc 164 418.19 Td (Do a set of exercises from your course by hand, then check every) Tj ET
+BT /F1 10.2 Tf 0.43 0.46 0.51 rg 0 Tc 164 404.19 Td (answer against it.) Tj ET
+0.83 0.84 0.86 RG 0.8 w
+[2 3] 0 d
+164 378.39 m 539.28 378.39 l S
+[] 0 d
+0.83 0.84 0.86 RG 0.7 w
+56 360.39 m 539.28 360.39 l S
+1 1 1 rg
+0.24 0.27 0.68 RG 1.2 w
+59.5 354.39 m
+71.5 354.39 l
+73.43 354.39 75 352.82 75 350.89 c
+75 338.89 l
+75 336.96 73.43 335.39 71.5 335.39 c
+59.5 335.39 l
+57.57 335.39 56 336.96 56 338.89 c
+56 350.89 l
+56 352.82 57.57 354.39 59.5 354.39 c
+B
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 90 346.89 Td (SAT) Tj ET
+BT /F2 11.5 Tf 0.14 0.16 0.19 rg 0 Tc 90 326.39 Td (9 Jan) Tj ET
+BT /F2 12.5 Tf 0.14 0.16 0.19 rg 0 Tc 164 342.39 Td (Redo) Tj ET
+0.85 0.85 0.94 rg
+494.18 356.39 m
+529.78 356.39 l
+535.03 356.39 539.28 352.14 539.28 346.89 c
+539.28 346.89 l
+539.28 341.64 535.03 337.39 529.78 337.39 c
+494.18 337.39 l
+488.94 337.39 484.68 341.64 484.68 346.89 c
+484.68 346.89 l
+484.68 352.14 488.94 356.39 494.18 356.39 c
+f
+BT /F2 8.5 Tf 0.21 0.23 0.52 rg 1.2 Tc 494.68 342.89 Td (30 MIN) Tj ET
+BT /F1 10.2 Tf 0.43 0.46 0.51 rg 0 Tc 164 326.19 Td (Rework the problems you got wrong last time, from a blank page,) Tj ET
+BT /F1 10.2 Tf 0.43 0.46 0.51 rg 0 Tc 164 312.19 Td (without peeking.) Tj ET
+0.83 0.84 0.86 RG 0.8 w
+[2 3] 0 d
+164 286.39 m 539.28 286.39 l S
+[] 0 d
+BT /F2 8.5 Tf 0.24 0.27 0.68 rg 1.7 Tc 56 241.89 Td (NOTES FROM THE WEEK) Tj ET
+0.83 0.84 0.86 RG 0.8 w
+56 216.39 m 539.28 216.39 l S
+0.83 0.84 0.86 RG 0.8 w
+56 192.39 m 539.28 192.39 l S
+0.83 0.84 0.86 RG 0.8 w
+56 168.39 m 539.28 168.39 l S
+0.83 0.84 0.86 RG 0.8 w
+56 144.39 m 539.28 144.39 l S
+0.83 0.84 0.86 RG 0.8 w
+56 120.39 m 539.28 120.39 l S
+0.83 0.84 0.86 RG 0.8 w
+56 96.39 m 539.28 96.39 l S
+0.83 0.84 0.86 RG 0.7 w
+56 55.89 m 539.28 55.89 l S
+BT /F1 8.5 Tf 0.43 0.46 0.51 rg 0 Tc 56 37.89 Td (Calculus for ML ∑ preview) Tj ET
+BT /F2 8.5 Tf 0.43 0.46 0.51 rg 0 Tc 522.74 37.89 Td (3 / 3) Tj ET
+endstream
+endobj
+13 0 obj
+<< /Title (Calculus for ML \(preview\) ó Sample Reader) /Author (Workbook Factory) /Creator (Workbook Factory) >>
+endobj
+xref
+0 14
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000134 00000 n 
+0000000231 00000 n 
+0000000333 00000 n 
+0000000438 00000 n 
+0000000547 00000 n 
+0000000709 00000 n 
+0000006470 00000 n 
+0000006633 00000 n 
+0000012063 00000 n 
+0000012227 00000 n 
+0000017676 00000 n 
+trailer
+<< /Size 14 /Root 1 0 R /Info 13 0 R >>
+startxref
+17806
+%%EOF
