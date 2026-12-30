@@ -647,8 +647,18 @@ async function showSessionSuccess(sessionId) {
   p.appendChild(status); p.appendChild(detail); p.appendChild(row);
   p.appendChild(el('p', 'fine', REFUND_COPY));
 
+  const held = storedOrder();
+  if (!held || !held.accessToken) {
+    status.className = 'status bad';
+    status.textContent = 'This browser does not hold the download key for that order.';
+    detail.textContent = 'Open this page in the browser you paid from, or use the download link from your email.';
+    download.disabled = true;
+    return;
+  }
+  const auth = { Authorization: 'Bearer ' + held.accessToken };
+
   async function pullPdf(filename) {
-    const res = await fetch('/api/fulfill.pdf?session_id=' + encodeURIComponent(sessionId));
+    const res = await fetch('/api/fulfill.pdf?session_id=' + encodeURIComponent(sessionId), { headers: auth });
     if (!res.ok) throw new Error(await apiError(res, 'The PDF could not be downloaded just now.'));
     saveBlob(await res.blob(), filename || 'workbook.pdf');
   }
@@ -670,7 +680,7 @@ async function showSessionSuccess(sessionId) {
   });
 
   try {
-    const res = await fetch('/api/fulfill?session_id=' + encodeURIComponent(sessionId));
+    const res = await fetch('/api/fulfill?session_id=' + encodeURIComponent(sessionId), { headers: auth });
     if (!res.ok) {
       status.className = 'status bad';
       status.textContent = await apiError(res, 'Payment could not be confirmed yet.');

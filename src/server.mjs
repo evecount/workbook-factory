@@ -570,6 +570,23 @@ export function createApp({
     return order;
   }
 
+  async function orderForFulfill(req, sessionId) {
+    const { order, error } = await orderFromToken(req);
+    if (error) {
+      const err = new Error(error[2]);
+      err.status = error[0];
+      err.code = error[1];
+      throw err;
+    }
+    if (order.checkoutSessionId && sessionId && order.checkoutSessionId !== sessionId) {
+      const err = new Error('That Checkout Session does not match this order.');
+      err.status = 403;
+      err.code = 'invalid_session';
+      throw err;
+    }
+    return fulfillCheckoutSession(sessionId);
+  }
+
   async function handleFulfill(req, res, url) {
     if (rateLimited('download', clientIp(req))) return fail(res, 429, 'rate_limited', 'Too many downloads; try again in a few minutes.');
     if (!cfg.stripeSecretKey && !stripe?.retrieveCheckoutSession) {
@@ -577,7 +594,7 @@ export function createApp({
     }
     const sessionId = url.searchParams.get('session_id') || '';
     try {
-      const order = await fulfillCheckoutSession(sessionId);
+      const order = await orderForFulfill(req, sessionId);
       return sendJson(res, 200, {
         orderId: order.id,
         status: order.status,
@@ -598,7 +615,7 @@ export function createApp({
     }
     const sessionId = url.searchParams.get('session_id') || '';
     try {
-      const order = await fulfillCheckoutSession(sessionId);
+      const order = await orderForFulfill(req, sessionId);
       const pdf = await makePdf(order.answers, { preview: false });
       return sendPdf(res, pdf, `${pdfSlug(order.answers)}.pdf`);
     } catch (e) {

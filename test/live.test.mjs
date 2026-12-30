@@ -85,20 +85,26 @@ test('success page verifies the Checkout Session and serves the PDF without a we
     const data = await checkout.json();
     sessions.get('cs_live_1').payment_status = 'paid';
 
-    const fulfill = await fetch(s.base + '/api/fulfill?session_id=cs_live_1');
+    const bare = await fetch(s.base + '/api/fulfill?session_id=cs_live_1');
+    assert.equal(bare.status, 401);
+    const barePdf = await fetch(s.base + '/api/fulfill.pdf?session_id=cs_live_1');
+    assert.equal(barePdf.status, 401);
+
+    const auth = { headers: { Authorization: `Bearer ${data.accessToken}` } };
+    const fulfill = await fetch(s.base + '/api/fulfill?session_id=cs_live_1', auth);
     assert.equal(fulfill.status, 200);
     const body = await fulfill.json();
     assert.equal(body.status, 'paid');
     assert.equal(body.orderId, data.orderId);
 
-    const pdf = await fetch(s.base + '/api/fulfill.pdf?session_id=cs_live_1');
+    const pdf = await fetch(s.base + '/api/fulfill.pdf?session_id=cs_live_1', auth);
     assert.equal(pdf.status, 200);
     assert.equal(pdf.headers.get('content-type'), 'application/pdf');
     assert.match(await pdf.text(), /^%PDF-1\.4/);
 
     sessions.get('cs_live_1').amount_total = 100;
     await s.store.updateOrder(data.orderId, { status: 'pending' });
-    const mismatch = await fetch(s.base + '/api/fulfill?session_id=cs_live_1');
+    const mismatch = await fetch(s.base + '/api/fulfill?session_id=cs_live_1', auth);
     assert.equal(mismatch.status, 402);
   } finally {
     await s.close();
